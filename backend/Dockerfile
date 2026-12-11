@@ -11,7 +11,7 @@ COPY src/ src/
 RUN dotnet publish src/VendasIA.Api/VendasIA.Api.csproj -c Release -o /app --no-restore
 
 # Imagem Debian (não Alpine): inclui ICU e tzdata, necessários para pt-BR e America/Sao_Paulo.
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080 \
