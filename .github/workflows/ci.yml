@@ -18,7 +18,7 @@ jobs:
     steps:
       # TODO(supply-chain): fixar as actions por SHA de commit (Dependabot mantém atualizado).
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: '8.0.x' }
       - name: Restaurar
         run: dotnet restore VendasIA.sln
