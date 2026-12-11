@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Multi-stage: SDK só no build; runtime enxuto, sem shell de build, usuário não-root.
 # TODO(supply-chain): fixar as imagens por digest (@sha256:...) após o primeiro pull verificado.
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY Directory.Build.props VendasIA.sln ./
 COPY src/VendasIA.Api/VendasIA.Api.csproj src/VendasIA.Api/
