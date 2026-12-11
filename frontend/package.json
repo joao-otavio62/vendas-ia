@@ -20,7 +20,7 @@
     "@angular/router": "^19.2.0",
     "@fontsource-variable/bricolage-grotesque": "5.3.1",
     "@fontsource-variable/dm-sans": "5.3.1",
-    "chart.js": "4.4.7",
+    "chart.js": "4.6.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"
