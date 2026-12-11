@@ -1,0 +1,31 @@
+# Segredos — nunca versionar
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Production.json
+**/appsettings.Local.json
+*.pfx
+*.pem
+*.key
+*.crt
+secrets/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+coverage*.xml
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/

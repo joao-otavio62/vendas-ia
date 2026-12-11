@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
+    <!-- Lock files garantem restauração reprodutível. Gere e commite packages.lock.json
+         no primeiro `dotnet restore`; depois o CI usa `--locked-mode`. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- TODO(Tier 2): ligar TreatWarningsAsErrors depois da primeira compilação limpa.
+         O código foi escrito sem acesso a um SDK .NET; ativar antes poderia travar o build
+         por um aviso de nulabilidade ainda não visto. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

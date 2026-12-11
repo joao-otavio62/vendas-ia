@@ -1,0 +1,73 @@
+# Produção local: API em Production (Swagger desligado, HTTPS/HSTS, CORS estrito) atrás do nginx.
+# Só o nginx é exposto. Em um servidor real, coloque um proxy TLS (Caddy/Traefik/LB) na frente da porta 8080.
+# Uso: docker compose -f docker-compose.prod.yml --env-file .env up --build -d
+name: vendasia-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+    volumes: [pgdata-prod:/var/lib/postgresql/data]
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__Segredo: ${JWT_SEGREDO:?}
+      Criptografia__ChaveDados: ${CRIPTO_CHAVE_DADOS:?}
+      Criptografia__ChaveIndice: ${CRIPTO_CHAVE_INDICE:?}
+      Llm__Provedor: ${LLM_PROVEDOR:-OpenAI}
+      Llm__ApiKey: ${LLM_API_KEY:-}
+      Llm__Modelo: ${LLM_MODELO:-gpt-4o-mini}
+      Pagamentos__Provedor: Stripe
+      Pagamentos__StripeSecretKey: ${STRIPE_SECRET_KEY:?defina STRIPE_SECRET_KEY}
+      Pagamentos__WebhookSecret: ${PAGAMENTOS_WEBHOOK_SECRET:?}
+      Pagamentos__UrlSucesso: ${URL_PUBLICA:?}/assinatura/sucesso
+      Pagamentos__UrlCancelamento: ${URL_PUBLICA:?}/assinatura/cancelada
+      Pagamentos__Planos__0__GatewayPriceId: ${STRIPE_PRICE_ESSENCIAL:?}
+      Pagamentos__Planos__1__GatewayPriceId: ${STRIPE_PRICE_PROFISSIONAL:?}
+      WhatsApp__Habilitado: ${WHATSAPP_HABILITADO:-false}
+      WhatsApp__TokenAcesso: ${WHATSAPP_TOKEN:-}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+      WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+      Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
+      Cors__Origens__0: ${URL_PUBLICA:?}
+      ProxyReverso__RedesConfiaveis__0: 172.28.0.0/16
+    networks: [interna]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["8080:8080"]
+    networks: [interna]
+    depends_on: [api]
+
+networks:
+  interna:
+    ipam:
+      config: [{ subnet: 172.28.0.0/16 }]
+
+volumes:
+  pgdata-prod:

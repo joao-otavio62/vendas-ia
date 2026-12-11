@@ -1,0 +1,61 @@
+# Desenvolvimento: Postgres + API (Development, Swagger ligado) + front com hot-reload.
+# Uso: cp .env.example .env  &&  docker compose -f docker-compose.dev.yml up --build
+name: vendasia-dev
+
+x-api-env: &api-env
+  ASPNETCORE_ENVIRONMENT: Development
+  ASPNETCORE_URLS: http://+:8080
+  ConnectionStrings__Postgres: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+  Jwt__Segredo: ${JWT_SEGREDO:?defina JWT_SEGREDO no .env}
+  Criptografia__ChaveDados: ${CRIPTO_CHAVE_DADOS:?defina CRIPTO_CHAVE_DADOS no .env}
+  Criptografia__ChaveIndice: ${CRIPTO_CHAVE_INDICE:?defina CRIPTO_CHAVE_INDICE no .env}
+  Llm__Provedor: ${LLM_PROVEDOR:-Heuristico}
+  Llm__ApiKey: ${LLM_API_KEY:-}
+  Llm__Modelo: ${LLM_MODELO:-gpt-4o-mini}
+  Pagamentos__Provedor: ${PAGAMENTOS_PROVEDOR:-Simulado}
+  Pagamentos__StripeSecretKey: ${STRIPE_SECRET_KEY:-}
+  Pagamentos__WebhookSecret: ${PAGAMENTOS_WEBHOOK_SECRET:?defina PAGAMENTOS_WEBHOOK_SECRET no .env}
+  Pagamentos__UrlSucesso: ${URL_PUBLICA:-http://localhost:4200}/assinatura/sucesso
+  Pagamentos__UrlCancelamento: ${URL_PUBLICA:-http://localhost:4200}/assinatura/cancelada
+  Pagamentos__Planos__0__GatewayPriceId: ${STRIPE_PRICE_ESSENCIAL:-}
+  Pagamentos__Planos__1__GatewayPriceId: ${STRIPE_PRICE_PROFISSIONAL:-}
+  WhatsApp__Habilitado: ${WHATSAPP_HABILITADO:-false}
+  WhatsApp__TokenAcesso: ${WHATSAPP_TOKEN:-}
+  WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+  WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+  WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+  Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+  Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    ports: ["127.0.0.1:5432:5432"]   # só loopback
+    volumes: [pgdata-dev:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment: *api-env
+    ports: ["127.0.0.1:5080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npx ng serve --host 0.0.0.0 --port 4200 --proxy-config proxy.docker.json"
+    volumes: ["./frontend:/app", "web-node-modules:/app/node_modules"]
+    ports: ["127.0.0.1:4200:4200"]
+    depends_on: [api]
+
+volumes:
+  pgdata-dev:
+  web-node-modules:

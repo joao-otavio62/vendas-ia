@@ -1,0 +1,194 @@
+<a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-superficie focus:p-3">Pular para o conteúdo</a>
+
+<header class="sticky top-0 z-40 border-b border-borda/70 bg-fundo/85 backdrop-blur">
+  <nav class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3" aria-label="Principal">
+    <a routerLink="/" class="flex items-center gap-2 font-display text-xl font-extrabold text-texto no-underline">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sol to-marca text-sobre-marca" aria-hidden="true">V</span>
+      VendasIA
+    </a>
+    <div class="hidden items-center gap-6 text-sm font-medium md:flex">
+      <a href="#simulador" class="text-texto">Simulador</a>
+      <a href="#sobre" class="text-texto">Como funciona</a>
+      <a href="#planos" class="text-texto">Planos</a>
+    </div>
+    <div class="flex items-center gap-2">
+      <app-seletor-tema class="hidden sm:block" />
+      <a routerLink="/login" class="btn-fantasma">Entrar</a>
+      <a href="#planos" class="btn-primario hidden sm:inline-flex">Assinar</a>
+    </div>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sol/30 blur-3xl animate-flutuar" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-marca/20 blur-3xl animate-flutuar [animation-delay:-3s]" aria-hidden="true"></div>
+
+    <div class="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:grid-cols-2 md:py-24">
+      <div class="animate-surgir">
+        <p class="selo mb-5 bg-sol/25 text-texto">Para representantes e vendedores autônomos</p>
+        <h1 class="text-4xl font-extrabold leading-[1.05] sm:text-5xl lg:text-6xl">
+          Escreva a venda como você fala.<br />
+          <span class="bg-gradient-to-r from-marca-forte to-marca bg-clip-text text-transparent">O cadastro se faz sozinho.</span>
+        </h1>
+        <p class="mt-5 max-w-lg text-lg text-suave">
+          Escreva a venda do jeito que você fala — no painel ou no WhatsApp. A IA organiza cliente, produto e quantidade,
+          pergunta o que faltou e só grava depois do seu “confirmar”.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="#planos" class="btn-primario text-lg">Começar agora</a>
+          <a href="#simulador" class="btn-secundario text-lg">Testar o simulador</a>
+        </div>
+        <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-suave">
+          <li>✔ Dados de clientes criptografados</li>
+          <li>✔ Confirmação antes de salvar</li>
+          <li>✔ Funciona no WhatsApp</li>
+        </ul>
+      </div>
+
+      <!-- Prévia de conversa -->
+      <div class="relative animate-surgir [animation-delay:.15s]" aria-hidden="true">
+        <div class="cartao mx-auto max-w-sm rotate-1 space-y-3 shadow-calor">
+          <div class="flex items-center gap-2 border-b border-borda pb-3 text-sm font-semibold">
+            <span class="h-2.5 w-2.5 rounded-full bg-sucesso"></span> Assistente VendasIA
+          </div>
+          <p class="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-marca px-3 py-2 text-sm text-sobre-marca">
+            Vendi 2 tênis pra Carla Mendes, CPF 529.982.247-25
+          </p>
+          <p class="max-w-[85%] rounded-2xl rounded-bl-sm bg-superficie-2 px-3 py-2 text-sm">
+            Quase lá! Ainda preciso de: <strong>telefone</strong>.
+          </p>
+          <p class="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-marca px-3 py-2 text-sm text-sobre-marca">(31) 97777-1234</p>
+          <div class="rounded-2xl border border-borda bg-superficie-2 p-3 text-sm">
+            <p class="font-semibold">Confira antes de salvar</p>
+            <p>👤 Carla Mendes (PF) · 📦 Tênis × 2</p>
+            <div class="mt-2 flex gap-2 text-xs font-semibold">
+              <span class="rounded-lg bg-marca px-2 py-1 text-sobre-marca">Confirmar</span>
+              <span class="rounded-lg border border-borda px-2 py-1">Editar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Simulador interativo -->
+  <section id="simulador" class="scroll-mt-20 bg-superficie-2/60 py-16 md:py-24" aria-labelledby="titulo-simulador">
+    <div class="mx-auto max-w-6xl px-4">
+      <h2 id="titulo-simulador" class="text-3xl font-extrabold sm:text-4xl">Veja a mágica acontecer</h2>
+      <p class="mt-3 max-w-2xl text-suave">Escreva uma venda como mandaria para um colega. A demonstração roda no seu navegador — nada é enviado.</p>
+
+      <div class="mt-10 grid gap-6 lg:grid-cols-2">
+        <div class="cartao">
+          <label for="texto-simulador" class="rotulo">Mensagem do vendedor</label>
+          <textarea id="texto-simulador" rows="5" class="campo resize-y" [ngModel]="texto()" (ngModelChange)="texto.set($event)"></textarea>
+          <p class="mt-3 text-sm text-suave">Exemplos:</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (e of exemplos; track e; let i = $index) {
+              <button type="button" class="btn-secundario min-h-9 px-3 py-1 text-sm" (click)="usarExemplo(e)">Exemplo {{ i + 1 }}</button>
+            }
+          </div>
+          <button type="button" class="btn-primario mt-5 w-full" (click)="processar()" [disabled]="processando()">
+            @if (processando()) { <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-sobre-marca border-t-transparent" aria-hidden="true"></span> Interpretando… }
+            @else { ✨ Transformar em cadastro }
+          </button>
+        </div>
+
+        <div class="cartao min-h-72" aria-live="polite">
+          @if (resultado(); as r) {
+            <div class="animate-surgir">
+              <h3 class="text-lg font-bold">Cadastro estruturado</h3>
+              <dl class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                @for (c of r.campos; track c.rotulo) {
+                  <div class="rounded-xl border border-borda px-3 py-2" [class.bg-superficie-2]="!c.valor">
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-suave">{{ c.rotulo }}</dt>
+                    <dd class="font-medium" [class.text-suave]="!c.valor">{{ c.valor ?? 'não informado' }}</dd>
+                  </div>
+                }
+              </dl>
+              @if (r.faltantes.length) {
+                <div class="mt-4 rounded-xl border border-sol bg-sol/15 p-3 text-sm">
+                  <p class="font-semibold">A IA perguntaria:</p>
+                  <p>“Quase lá! Ainda preciso de: {{ r.faltantes.join(', ') }}.”</p>
+                </div>
+              } @else {
+                <div class="mt-4 rounded-xl border border-sucesso/40 bg-sucesso/10 p-3 text-sm">
+                  <p class="font-semibold">Tudo pronto — a IA mostraria o resumo e esperaria seu “Confirmar”.</p>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="grid h-full min-h-60 place-items-center text-center text-suave">
+              <p>O resultado estruturado aparece aqui.</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sobre -->
+  <section id="sobre" class="scroll-mt-20 py-16 md:py-24" aria-labelledby="titulo-sobre">
+    <div class="mx-auto max-w-6xl px-4">
+      <h2 id="titulo-sobre" class="text-3xl font-extrabold sm:text-4xl">Feito para quem vende na rua, não no escritório</h2>
+      <p class="mt-3 max-w-2xl text-suave">
+        Representante perde tempo digitando cadastro em planilha no fim do dia — e perde venda quando esquece.
+        Aqui, o registro acontece no momento da venda, no canal que você já usa.
+      </p>
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        @for (b of [
+          { i: '💬', t: 'WhatsApp integrado', d: 'Vincule seu número e mande as vendas para o nosso número oficial. Respostas em segundos.' },
+          { i: '🧠', t: 'IA que pergunta', d: 'Faltou o telefone? A IA lista exatamente o que falta e guarda o rascunho até você completar.' },
+          { i: '🔐', t: 'Segurança de verdade', d: 'CPF, telefone e endereço cifrados (AES-256). Cada vendedor só enxerga a própria carteira.' },
+          { i: '📈', t: 'Cliente em números', d: 'Quanto cada cliente comprou na semana, no mês e no ano, com histórico completo.' }
+        ]; track b.t) {
+          <article class="cartao transition hover:-translate-y-1 hover:shadow-calor">
+            <div class="grid h-12 w-12 place-items-center rounded-xl bg-sol/25 text-2xl" aria-hidden="true">{{ b.i }}</div>
+            <h3 class="mt-4 text-lg font-bold">{{ b.t }}</h3>
+            <p class="mt-2 text-sm text-suave">{{ b.d }}</p>
+          </article>
+        }
+      </div>
+
+      <ol class="mt-14 grid gap-4 md:grid-cols-4">
+        @for (p of ['Escreva a venda', 'A IA extrai os dados', 'Complete o que faltar', 'Confirme e pronto']; track p; let i = $index) {
+          <li class="flex items-center gap-3 rounded-2xl bg-superficie-2 p-4">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-marca font-bold text-sobre-marca">{{ i + 1 }}</span>
+            <span class="font-semibold">{{ p }}</span>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Planos -->
+  <section id="planos" class="scroll-mt-20 bg-gradient-to-b from-superficie-2/60 to-fundo py-16 md:py-24" aria-labelledby="titulo-planos">
+    <div class="mx-auto max-w-4xl px-4">
+      <h2 id="titulo-planos" class="text-center text-3xl font-extrabold sm:text-4xl">Planos simples, sem fidelidade</h2>
+      <p class="mt-3 text-center text-suave">Pagamento seguro pelo gateway. O acesso é liberado assim que o pagamento é confirmado.</p>
+      <div class="mt-10 grid gap-6 md:grid-cols-2">
+        @for (p of planos(); track p.codigo) {
+          <article class="cartao relative flex flex-col" [class.border-marca]="p.destaque" [class.shadow-calor]="p.destaque">
+            @if (p.destaque) { <span class="selo absolute -top-3 left-5 bg-marca text-sobre-marca">Mais escolhido</span> }
+            <h3 class="text-xl font-bold">{{ p.nome }}</h3>
+            <p class="mt-1 text-sm text-suave">{{ p.descricao }}</p>
+            <p class="mt-5"><span class="font-display text-4xl font-extrabold">{{ moeda(p.precoMensal) }}</span><span class="text-suave">/mês</span></p>
+            <ul class="mt-5 flex-1 space-y-2 text-sm">
+              @for (r of p.recursos; track r) { <li class="flex gap-2"><span class="text-marca-forte" aria-hidden="true">✔</span>{{ r }}</li> }
+            </ul>
+            <a [routerLink]="['/cadastro']" [queryParams]="{ plano: p.codigo }" class="mt-6 w-full"
+               [class.btn-primario]="p.destaque" [class.btn-secundario]="!p.destaque">Assinar {{ p.nome }}</a>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-borda py-8">
+  <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-suave sm:flex-row">
+    <p>© {{ ano }} VendasIA. Projeto de portfólio.</p>
+    <app-seletor-tema />
+  </div>
+</footer>

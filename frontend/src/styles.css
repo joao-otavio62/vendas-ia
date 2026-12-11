@@ -1,0 +1,89 @@
+/* Fontes auto-hospedadas (sem requisição a terceiros; CSP mais estrita). */
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/dm-sans";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens semânticos (canais RGB para permitir opacidade no Tailwind).
+   Contraste AA verificado: texto/fundo e sobre-marca/marca ≥ 4.5:1 nos dois temas. */
+:root {
+  --fundo: 255 252 245;        /* creme quase branco */
+  --superficie: 255 255 255;
+  --superficie-2: 255 247 230;
+  --borda: 240 222 190;
+  --texto: 33 24 14;
+  --texto-suave: 105 86 64;
+  --marca: 249 115 22;         /* laranja */
+  --marca-forte: 194 65 12;    /* laranja escuro p/ texto e links */
+  --sobre-marca: 28 18 6;      /* texto sobre botões laranja */
+  --sol: 250 204 21;           /* amarelo de destaque */
+  --sucesso: 21 128 61;
+  --perigo: 185 28 28;
+  --foco: 234 88 12;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: 20 16 12;
+    --superficie: 31 25 19;
+    --superficie-2: 43 34 24;
+    --borda: 68 54 38;
+    --texto: 251 247 241;
+    --texto-suave: 200 184 160;
+    --marca: 251 146 60;
+    --marca-forte: 253 186 116;
+    --sobre-marca: 28 18 6;
+    --sol: 250 204 21;
+    --sucesso: 74 222 128;
+    --perigo: 248 113 113;
+    --foco: 253 186 116;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --fundo: 20 16 12;
+  --superficie: 31 25 19;
+  --superficie-2: 43 34 24;
+  --borda: 68 54 38;
+  --texto: 251 247 241;
+  --texto-suave: 200 184 160;
+  --marca: 251 146 60;
+  --marca-forte: 253 186 116;
+  --sobre-marca: 28 18 6;
+  --sol: 250 204 21;
+  --sucesso: 74 222 128;
+  --perigo: 248 113 113;
+  --foco: 253 186 116;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { @apply bg-fundo text-texto font-sans antialiased; }
+  body { @apply min-h-screen bg-fundo; }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  :focus-visible { outline: 3px solid rgb(var(--foco)); outline-offset: 2px; border-radius: 6px; }
+  a { @apply text-marca-forte underline-offset-4 hover:underline; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold no-underline transition
+           hover:no-underline active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primario { @apply btn bg-marca text-sobre-marca shadow-calor hover:brightness-105; }
+  .btn-secundario { @apply btn border border-borda bg-superficie text-texto hover:bg-superficie-2; }
+  .btn-fantasma { @apply btn text-texto hover:bg-superficie-2; }
+  .btn-perigo { @apply btn border border-perigo/40 text-perigo hover:bg-perigo/10; }
+  .cartao { @apply rounded-2xl border border-borda bg-superficie p-5 shadow-sm; }
+  .rotulo { @apply mb-1 block text-sm font-medium text-texto; }
+  .campo { @apply min-h-11 w-full rounded-xl border border-borda bg-superficie px-3 py-2 text-texto placeholder:text-suave/70
+           focus:border-marca focus:outline-none focus:ring-2 focus:ring-marca/40 disabled:opacity-60; }
+  .erro-campo { @apply mt-1 text-sm text-perigo; }
+  .selo { @apply inline-flex items-center rounded-full bg-superficie-2 px-2.5 py-0.5 text-xs font-semibold text-suave; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

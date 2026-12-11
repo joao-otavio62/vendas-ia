@@ -1,0 +1,109 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+using VendasIA.Api.Domain;
+using VendasIA.Api.Infrastructure.Persistence;
+using VendasIA.Api.Infrastructure.Security;
+
+namespace VendasIA.Tests.Integration;
+
+/// <summary>
+/// Critérios de aceite de segurança (seção 5 do escopo), contra um PostgreSQL real em container:
+/// 401 sem token · 404 ao acessar cliente de outro vendedor · 429 na IA em menos de 2,5 s.
+/// Requer Docker. Rodar: dotnet test --filter Category=Integracao
+/// </summary>
+[Trait("Category", "Integracao")]
+public sealed class SegurancaApiTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _pg = new PostgreSqlBuilder().WithImage("postgres:16-alpine").Build();
+    private WebApplicationFactory<Program> _app = null!;
+
+    public async Task InitializeAsync()
+    {
+        await _pg.StartAsync();
+        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Development");
+            b.UseSetting("ConnectionStrings:Postgres", _pg.GetConnectionString());
+            b.UseSetting("Jwt:Segredo", "segredo-de-teste-com-mais-de-32-caracteres!!");
+            b.UseSetting("Criptografia:ChaveDados", Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray()));
+            b.UseSetting("Criptografia:ChaveIndice", Convert.ToBase64String(Enumerable.Repeat((byte)9, 32).ToArray()));
+            b.UseSetting("Pagamentos:WebhookSecret", "whsec_teste");
+            b.UseSetting("Llm:Provedor", "Heuristico");
+        });
+        _ = _app.Server; // força a inicialização (EnsureCreated em Development)
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        await _pg.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Rota_privada_sem_token_retorna_401()
+    {
+        var resp = await _app.CreateClient().GetAsync("/api/v1/clientes");
+        resp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Cliente_de_outro_vendedor_retorna_404()
+    {
+        var a = await ClienteLogadoAsync("a@teste.com");
+        var b = await ClienteLogadoAsync("b@teste.com");
+
+        var criado = await a.PostAsJsonAsync("/api/v1/clientes", new
+        {
+            tipoPessoa = "PF", nomeOuRazaoSocial = "Cliente do A", documento = "529.982.247-25", telefone = "11999998888",
+        });
+        criado.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await criado.Content.ReadFromJsonAsync<Dictionary<string, object>>())!["id"].ToString();
+
+        (await a.GetAsync($"/api/v1/clientes/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await b.GetAsync($"/api/v1/clientes/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await b.GetAsync($"/api/v1/clientes/{id}/resumo-financeiro")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var listaB = await b.GetFromJsonAsync<Dictionary<string, object>>("/api/v1/clientes");
+        listaB!["totalItens"].ToString().Should().Be("0");
+    }
+
+    [Fact]
+    public async Task Duas_mensagens_para_a_ia_em_menos_de_2500ms_retornam_429()
+    {
+        var c = await ClienteLogadoAsync("ia@teste.com");
+
+        var primeira = await c.PostAsJsonAsync("/api/v1/ia/mensagens", new { texto = "nome: Ana\ntelefone: 11999998888" });
+        var segunda = await c.PostAsJsonAsync("/api/v1/ia/mensagens", new { texto = "quantidade: 2" });
+
+        primeira.StatusCode.Should().Be(HttpStatusCode.OK);
+        segunda.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        segunda.Headers.RetryAfter.Should().NotBeNull();
+    }
+
+    private async Task<HttpClient> ClienteLogadoAsync(string email)
+    {
+        const string senha = "SenhaForte123";
+        using (var escopo = _app.Services.CreateScope())
+        {
+            var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Vendedores.Add(new Vendedor
+            {
+                Nome = email, Email = email, StatusAssinatura = StatusAssinatura.Ativo, CriadoEm = DateTimeOffset.UtcNow,
+                SenhaHash = escopo.ServiceProvider.GetRequiredService<IHashSenha>().Gerar(senha),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var cliente = _app.CreateClient();
+        var login = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, senha });
+        login.EnsureSuccessStatusCode();
+        var sessao = await login.Content.ReadFromJsonAsync<Dictionary<string, object>>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sessao!["accessToken"].ToString());
+        return cliente;
+    }
+}
