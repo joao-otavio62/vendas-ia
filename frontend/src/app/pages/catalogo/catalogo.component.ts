@@ -86,23 +86,23 @@ const inteiroPositivo: ValidatorFn = (control) =>
           </div>
         </form>
 
-        <div class="mt-5 overflow-x-auto">
-          <table class="w-full min-w-[680px] text-left text-sm">
-            <thead class="text-suave"><tr><th class="py-2 font-medium">Produto</th><th class="font-medium">Tipo</th><th class="font-medium">Preço</th><th class="font-medium">Parcelas</th><th class="sr-only">Ações</th></tr></thead>
+        <div class="tabela-responsiva-wrap mt-5">
+          <table class="tabela-responsiva w-full text-left text-sm">
+            <thead class="text-suave"><tr><th scope="col" class="py-2 font-medium">Produto</th><th scope="col" class="font-medium">Tipo</th><th scope="col" class="font-medium">Preço</th><th scope="col" class="font-medium">Parcelas</th><th scope="col" class="sr-only">Ações</th></tr></thead>
             <tbody class="divide-y divide-borda">
               @for (p of produtosFiltrados(); track p.id) {
                 <tr [class.opacity-60]="!p.ativo">
-                  <td class="py-3 font-medium">{{ p.nome }}</td>
-                  <td>{{ p.tipoProdutoNome }}</td>
-                  <td>{{ moeda(p.precoBase) }}</td>
-                  <td>
+                  <td data-label="Produto" class="py-3 font-medium">{{ p.nome }}</td>
+                  <td data-label="Tipo">{{ p.tipoProdutoNome }}</td>
+                  <td data-label="Preço">{{ moeda(p.precoBase) }}</td>
+                  <td data-label="Parcelas">
                     @if (p.quantidadeParcelas === null) {
                       <span class="text-perigo">Não informada</span>
                     } @else {
                       {{ p.quantidadeParcelas }}
                     }
                   </td>
-                  <td class="whitespace-nowrap text-right">
+                  <td data-label="Ações" class="whitespace-nowrap text-right">
                     <button type="button" class="btn-fantasma min-h-9 px-2 text-sm" (click)="editar(p)">Editar</button>
                     <button type="button" class="btn-fantasma min-h-9 px-2 text-sm" (click)="alternarProduto(p)">
                       {{ p.ativo ? 'Inativar' : 'Reativar' }}

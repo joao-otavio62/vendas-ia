@@ -28,14 +28,16 @@ import { formatarDocumento, formatarMoeda } from '../../shared/formato';
           </div>
         } @else {
           <input id="busca-cliente" class="campo" placeholder="Busque por nome, CPF/CNPJ ou telefone" autocomplete="off"
-            [formControl]="busca" role="combobox" aria-autocomplete="list" aria-controls="lista-clientes" [attr.aria-expanded]="sugestoes().length > 0" />
+            [formControl]="busca" role="combobox" aria-autocomplete="list" aria-controls="lista-clientes"
+            [attr.aria-expanded]="sugestoes().length > 0" [attr.aria-activedescendant]="sugestoes().length ? 'cliente-opcao-' + indiceSugestao() : null"
+            (keydown)="teclaSugestoes($event)" />
           @if (sugestoes().length) {
             <ul id="lista-clientes" role="listbox" class="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-borda bg-superficie shadow-lg">
-              @for (c of sugestoes(); track c.id) {
-                <li role="option" [attr.aria-selected]="false">
-                  <button type="button" class="w-full px-3 py-2 text-left hover:bg-superficie-2" (click)="escolher(c)">
-                    {{ c.nomeOuRazaoSocial }} <span class="text-sm text-suave">{{ c.documentoMascarado ?? '' }}</span>
-                  </button>
+              @for (c of sugestoes(); track c.id; let i = $index) {
+                <li [id]="'cliente-opcao-' + i" role="option" [attr.aria-selected]="indiceSugestao() === i"
+                  tabindex="-1" class="min-h-11 cursor-pointer px-3 py-2 hover:bg-superficie-2"
+                  [class.bg-superficie-2]="indiceSugestao() === i" (click)="escolher(c)">
+                  {{ c.nomeOuRazaoSocial }} <span class="text-sm text-suave">{{ c.documentoMascarado ?? '' }}</span>
                 </li>
               }
             </ul>
@@ -68,8 +70,16 @@ import { formatarDocumento, formatarMoeda } from '../../shared/formato';
         <div>
           <label for="valor" class="rotulo">Valor unitário (opcional)</label>
           <input id="valor" type="number" min="0.01" step="0.01" class="campo" formControlName="valorUnitario" placeholder="Usa o preço do catálogo" />
+          <p class="mt-1 text-xs text-suave">Vazio usa o preço-base do catálogo; preenchido usa o valor informado.</p>
         </div>
       </div>
+
+      @if (estimativaTotal() !== null) {
+        <p class="rounded-lg bg-superficie-2 p-3 text-sm" aria-live="polite">
+          Total estimado: <strong class="tabular-nums">{{ moeda(estimativaTotal()!) }}</strong>
+          <span class="text-suave">· calculado pelo {{ form.controls.valorUnitario.value !== null ? 'valor unitário informado' : 'preço-base do catálogo' }} × quantidade; não inclui regras adicionais.</span>
+        </p>
+      }
 
       @if (erro()) { <p class="erro-campo" role="alert">{{ erro() }}</p> }
       @if (sucesso()) { <p class="rounded-xl border border-sucesso/40 bg-sucesso/10 p-3 text-sm" role="status">{{ sucesso() }}</p> }
@@ -92,10 +102,12 @@ export class VendaManualComponent {
   protected readonly produtos = signal<Produto[]>([]);
   protected readonly carregandoProdutos = signal(false);
   protected readonly sugestoes = signal<ClienteResumo[]>([]);
+  protected readonly indiceSugestao = signal(0);
   protected readonly clienteSelecionado = signal<ClienteResumo | null>(null);
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly sucesso = signal<string | null>(null);
+  protected readonly estimativaTotal = signal<number | null>(null);
 
   protected readonly busca = this.fb.control('');
   protected readonly form = this.fb.group({
@@ -107,6 +119,7 @@ export class VendaManualComponent {
 
   constructor() {
     this.api.tipos().subscribe((t) => this.tipos.set(t));
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.recalcularEstimativa());
 
     const clienteId = inject(ActivatedRoute).snapshot.queryParamMap.get('cliente');
     if (clienteId) {
@@ -134,6 +147,7 @@ export class VendaManualComponent {
           this.produtos.set(lista);
           this.carregandoProdutos.set(false);
           if (lista.length) this.form.controls.produtoId.enable();
+          this.recalcularEstimativa();
         },
         error: (e) => {
           this.carregandoProdutos.set(false);
@@ -148,17 +162,45 @@ export class VendaManualComponent {
         switchMap((t) => (t.trim().length < 2 ? of(null) : this.api.clientes({ busca: t, pagina: 1, tamanhoPagina: 8 }))),
         takeUntilDestroyed(this.destroy),
       )
-      .subscribe({ next: (p) => this.sugestoes.set(p?.itens ?? []), error: () => this.sugestoes.set([]) });
+      .subscribe({
+        next: (p) => { this.sugestoes.set(p?.itens ?? []); this.indiceSugestao.set(0); },
+        error: () => this.sugestoes.set([]),
+      });
   }
 
   protected escolher(c: ClienteResumo): void {
     this.clienteSelecionado.set(c);
     this.sugestoes.set([]);
+    this.indiceSugestao.set(0);
   }
 
   protected limparCliente(): void {
     this.clienteSelecionado.set(null);
     this.busca.setValue('');
+    this.indiceSugestao.set(0);
+  }
+
+  protected teclaSugestoes(event: KeyboardEvent): void {
+    const lista = this.sugestoes();
+    if (event.key === 'Escape' && lista.length) {
+      event.preventDefault();
+      this.sugestoes.set([]);
+      return;
+    }
+    if (event.key === 'ArrowDown' && lista.length) {
+      event.preventDefault();
+      this.indiceSugestao.update((i) => (i + 1) % lista.length);
+      return;
+    }
+    if (event.key === 'ArrowUp' && lista.length) {
+      event.preventDefault();
+      this.indiceSugestao.update((i) => (i - 1 + lista.length) % lista.length);
+      return;
+    }
+    if (event.key === 'Enter' && lista.length) {
+      event.preventDefault();
+      this.escolher(lista[this.indiceSugestao()]);
+    }
   }
 
   protected salvar(): void {
@@ -180,5 +222,15 @@ export class VendaManualComponent {
           this.enviando.set(false);
         },
       });
+  }
+
+  private recalcularEstimativa(): void {
+    const produto = this.produtos().find((p) => p.id === this.form.controls.produtoId.value);
+    if (!produto) {
+      this.estimativaTotal.set(null);
+      return;
+    }
+    const unitario = this.form.controls.valorUnitario.value ?? produto.precoBase;
+    this.estimativaTotal.set(unitario * this.form.controls.quantidade.value);
   }
 }

@@ -250,3 +250,131 @@ invoca-los como subagentes quando o trabalho justificar.
 - Validacoes: 7 testes direcionados aprovados; `dotnet test
   backend/tests/VendasIA.Tests/VendasIA.Tests.csproj --no-restore --filter "Category!=Integracao"`
   — 61 aprovados, 0 falhas. `git diff --check` sem erros.
+
+### 2026-12-19 — Repaginacao responsiva do frontend
+
+- Agentes consultados: Designer Web UI/UX especificou a direcao visual e os criterios de
+  acessibilidade; Engenheiro Frontend Angular implementou o redesign; Agente de Testes e Qualidade
+  validou independentemente o diff final. O Tech Lead revisou a integracao e encaminhou correcoes
+  para o drawer mobile, a demonstracao e as telas Conta/Admin.
+- A skill Taste anexada foi lida seletivamente, sem extrair o arquivo inteiro, executar scripts ou
+  copiar imagens. O frontend usa estilos e ilustracao originais; nenhuma dependencia foi adicionada.
+- O redesign introduziu tokens claros/escuros, shell responsivo com drawer e foco de teclado, landing
+  com simulador local e estados reais de planos, feedback nos formularios, tabelas responsivas,
+  resumo textual de grafico, autocomplete acessivel, transicao reduzida de movimento na demonstracao
+  e estados de carregamento/erro/vazio/sucesso em Conta/Admin. As regras e contratos da API foram
+  preservados.
+- Arquivos alterados: `frontend/src/app/pages/app-shell/app-shell.component.ts`,
+  `frontend/src/app/pages/app-shell/app-shell.component.spec.ts`,
+  `frontend/src/app/pages/auth/auth.components.ts`,
+  `frontend/src/app/pages/catalogo/catalogo.component.ts`,
+  `frontend/src/app/pages/clientes/clientes.component.ts`,
+  `frontend/src/app/pages/clientes/perfil-cliente.component.ts`,
+  `frontend/src/app/pages/conta/conta-admin.components.ts`,
+  `frontend/src/app/pages/conta/conta-admin.components.spec.ts`,
+  `frontend/src/app/pages/ia/ia-chat.component.ts`,
+  `frontend/src/app/pages/landing/landing.component.html`,
+  `frontend/src/app/pages/landing/landing.component.ts`,
+  `frontend/src/app/pages/landing/landing.component.spec.ts`,
+  `frontend/src/app/pages/vendas/venda-manual.component.ts`, `frontend/src/index.html`,
+  `frontend/src/styles.css` e `frontend/tailwind.config.js`.
+- Validacoes finais independentes: `npm run build` passou; `npm run test:ci` resultou em 18 testes
+  aprovados e 0 falhas com Chrome Headless 159; `git diff --check` sem erros de whitespace. A
+  verificacao visual reportada pelo agente cobriu a landing em 320, 768 e 1280 px; Conta/Admin nao
+  foram visualmente inspecionadas porque exigem autenticacao. O servidor de teste na porta 4201 foi
+  confirmado encerrado.
+- Limitacoes registradas: ainda faltam assertions especificas para preservacao de itens durante
+  falha de refresh da lista Admin e para a regra de movimento reduzido em runtime. Cadastro real,
+  persistencia contra API e telas autenticadas nao foram exercitados; nenhum segredo ou dado pessoal
+  foi acessado.
+
+### 2026-12-19 — Integracao dos arquivos fornecidos para a landing
+
+- O HTML e CSS anexados foram aplicados ao `LandingComponent`; as adicoes TypeScript foram mescladas
+  ao componente existente, preservando a chamada real de planos e mantendo a simulacao local sem
+  envio ou persistencia de mensagens.
+- Regras de estilo da landing foram escopadas em `app-landing` no CSS global para cumprir o
+  orcamento de estilos do Angular; fontes requeridas foram adicionadas ao `index.html`. O teste do
+  simulador valida entrada de texto e interpretacao local.
+- Arquivos do escopo: `frontend/src/app/pages/landing/landing.component.html`,
+  `frontend/src/app/pages/landing/landing.component.css`,
+  `frontend/src/app/pages/landing/landing.component.ts`,
+  `frontend/src/app/pages/landing/landing.component.spec.ts`, `frontend/src/styles.css` e
+  `frontend/src/index.html`.
+- Validacoes conduzidas pelo Tech Lead: `npm run build` concluido sem avisos de orcamento;
+  `npm run test:ci` — 18 aprovados, 0 falhas; `git diff --check` sem erros de whitespace.
+- Limitacao: nao houve validacao visual em navegador; efeitos de fontes externas dependem de
+  conectividade. A validacao independente do Agente de Testes e Qualidade foi solicitada antes da
+  conclusao.
+
+### 2026-12-19 — Validacao independente da landing fornecida
+
+- Agente de Testes e Qualidade revisou os arquivos da landing e executou o teste focado no diretório
+  `frontend`: 1 aprovado, 0 falhas. A primeira tentativa na raiz falhou por ausência de
+  `package.json` nesse diretório; a execução no diretório correto passou.
+- O agente verificou que o texto da demonstração segue para `simularExtracao` local e que a chamada
+  de rede identificada carrega planos, sem enviar o texto digitado. `git diff --check` passou; foram
+  observados apenas avisos de conversão LF/CRLF do Git.
+- A validação visual em navegador, a renderização com resposta real de planos e os estados de erro/
+  retentativa da API não foram executados. O build e os 18 testes completos haviam passado na
+  validação do Tech Lead.
+
+### 2026-12-19 — Tema de papel e tinta em todo o frontend
+
+- Agentes consultados: Designer Web UI/UX especificou como estender papel, tinta azul e régua sem
+  transformar as telas internas em réplicas da landing; Engenheiro Frontend Angular integrou o
+  tema nos tokens e componentes compartilhados; Agente de Testes e Qualidade revisou o diff e
+  executou validação independente.
+- Os tokens semânticos claro/escuro agora usam fundo de mesa azul-claro, superfícies de papel,
+  texto azul-marinho, bordas de régua e azul de caneta como ação principal. Cards recebem borda
+  superior discreta; controles, tabelas, navegação e abas usam os mesmos tokens. Preferência de
+  tema, fluxos, contratos e dependências foram preservados.
+- Arquivos do escopo: `frontend/src/styles.css`, `frontend/tailwind.config.js`,
+  `frontend/src/index.html`, `frontend/src/app/pages/app-shell/app-shell.component.ts` e
+  `frontend/src/app/pages/clientes/clientes.component.ts`.
+- Validações: `npm run build` — exit 0, CSS dentro dos budgets; `npm run test:ci` — 18 aprovados,
+  0 falhas; `git diff --check` — exit 0. O build mantém aviso Angular NG8102 em
+  `landing.component.html:142` (`s.rotulo ?? null`), não causado pelo tema. Foram reportados
+  cálculos estáticos de contraste aprovados para os principais pares de texto e ação.
+- Limitação: nenhuma inspeção visual em navegador foi realizada; aparência final em viewports e
+  cores de estados ainda depende de conferência visual. O worktree tinha modificações prévias não
+  relacionadas, preservadas durante a integração.
+
+### 2026-12-19 — Simplificacao do formulario da demonstracao
+
+- Objetivo: alinhar a demonstracao de pedido de venda ao hero, com um fluxo mais simples para
+  escrever, gerar uma previa local e editar o texto.
+- Agentes: Tech Lead integrou a interface e os testes; Agente de Testes e Qualidade revisou o diff
+  final e confirmou os cenarios verificados, sem alterar arquivos.
+- Arquivos do escopo: `frontend/src/app/pages/landing/landing.component.html`,
+  `frontend/src/app/pages/landing/landing.component.ts`,
+  `frontend/src/app/pages/landing/landing.component.css`,
+  `frontend/src/app/pages/landing/landing.component.spec.ts` e `frontend/src/styles.css`.
+- Decisoes: a demonstracao permanece local; exemplos preenchem o textarea sem gerar a previa; o
+  valor do campo e vinculado diretamente para refletir exemplos e edicoes; `FormsModule` permanece
+  para tratar o envio do formulario. Os estilos ainda usados pelos cartoes de planos foram
+  preservados.
+- Validacoes: `npm --prefix frontend run build` — exit 0;
+  `npm --prefix frontend run test:ci -- --include=src/app/pages/landing/landing.component.spec.ts`
+  — 4 aprovados, 0 falhas; `git diff --check` — exit 0; a revisao de qualidade confirmou CTA,
+  previa local, exemplos, limpeza de timer, labels e responsividade.
+- Limitacao: nao foi feita inspecao visual manual em navegador. Git reportou avisos de conversao
+  LF/CRLF em arquivos do worktree, sem falhas de whitespace.
+
+### 2026-12-19 — Corrigindo reload da previa da demonstracao
+
+- Objetivo: impedir que o botao de gerar previa submeta o formulario ao navegador e recarregue a
+  pagina antes de mostrar os dados reconhecidos.
+- Agentes: Tech Lead ajustou o tratamento do envio e o teste; Agente de Testes e Qualidade revisou
+  o diff e confirmou o cancelamento do envio, a previa local e os testes focados, sem alterar arquivos.
+- Arquivos do escopo: `frontend/src/app/pages/landing/landing.component.html`,
+  `frontend/src/app/pages/landing/landing.component.ts` e
+  `frontend/src/app/pages/landing/landing.component.spec.ts`.
+- Decisao: o evento nativo `submit` chama `interpretar($event)`, que executa `preventDefault()`
+  antes da extracao local; o teste verifica que o evento foi cancelado e que a previa foi exibida.
+  `FormsModule` foi removido da landing porque o formulario nao usa mais `ngModel`.
+- Validacoes: `npm --prefix frontend run build` — exit 0;
+  `npm --prefix frontend run test:ci -- --include=src/app/pages/landing/landing.component.spec.ts`
+  — 4 aprovados, 0 falhas; `git diff --check` — exit 0.
+- Limitacao: nao foi feita verificacao manual em navegador. Git reportou avisos de conversao
+  LF/CRLF em arquivos do worktree, sem falhas de whitespace.

@@ -71,20 +71,20 @@ interface Aba {
 
       @if (erro()) { <p class="mt-4 erro-campo" role="alert">{{ erro() }}</p> }
 
-      <div class="cartao mt-4 overflow-x-auto p-0">
-        <table class="w-full min-w-[640px] text-left text-sm">
+      <div class="cartao tabela-responsiva-wrap mt-4 p-0">
+        <table class="tabela-responsiva w-full text-left text-sm">
           <caption class="sr-only">Lista de clientes</caption>
           <thead class="border-b border-borda text-suave">
-            <tr><th class="px-4 py-3 font-medium">Nome</th><th class="font-medium">Tipo</th><th class="font-medium">Documento</th><th class="font-medium">Telefone</th><th class="font-medium">Desde</th></tr>
+            <tr><th scope="col" class="px-4 py-3 font-medium">Nome</th><th scope="col" class="font-medium">Tipo</th><th scope="col" class="font-medium">Documento</th><th scope="col" class="font-medium">Telefone</th><th scope="col" class="font-medium">Desde</th></tr>
           </thead>
           <tbody class="divide-y divide-borda" [attr.aria-busy]="carregando()">
             @for (c of pagina()?.itens ?? []; track c.id) {
               <tr class="hover:bg-superficie-2/60">
-                <td class="px-4 py-3"><button type="button" class="font-semibold text-marca-forte hover:underline" (click)="abrir(c)">{{ c.nomeOuRazaoSocial }}</button></td>
-                <td><span class="selo">{{ c.tipoPessoa }}</span></td>
-                <td class="font-mono text-xs">{{ c.documentoMascarado ?? '—' }}</td>
-                <td>{{ tel(c.telefone) }}</td>
-                <td class="text-suave">{{ data(c.criadoEm) }}</td>
+                <td data-label="Nome" class="px-4 py-3"><button type="button" class="font-semibold text-marca-forte hover:underline" (click)="abrir(c)">{{ c.nomeOuRazaoSocial }}</button></td>
+                <td data-label="Tipo"><span class="selo">{{ c.tipoPessoa }}</span></td>
+                <td data-label="Documento" class="font-mono text-xs">{{ c.documentoMascarado ?? '—' }}</td>
+                <td data-label="Telefone">{{ tel(c.telefone) }}</td>
+                <td data-label="Desde" class="text-suave">{{ data(c.criadoEm) }}</td>
               </tr>
             } @empty {
               <tr><td colspan="5" class="px-4 py-10 text-center text-suave">{{ carregando() ? 'Carregando…' : 'Nenhum cliente encontrado.' }}</td></tr>
@@ -111,8 +111,8 @@ interface Aba {
     }
   `,
   styles: [`
-    .aba { @apply min-h-11 rounded-t-xl border-b-2 border-transparent px-4 text-sm font-medium text-suave hover:text-texto; }
-    .aba-ativa { @apply border-marca text-texto; }
+    .aba { @apply min-h-11 rounded-t-lg border-b-2 border-transparent px-4 text-sm font-medium text-suave hover:text-texto; }
+    .aba-ativa { @apply border-marca text-marca-forte font-semibold; background: rgb(var(--marca) / .08); }
   `],
 })
 export class ClientesComponent {
