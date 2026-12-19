@@ -10,8 +10,8 @@ namespace VendasIA.Api.Features.Catalogo;
 public sealed record TipoProdutoEntrada(string Nome, bool Ativo = true);
 public sealed record TipoProdutoSaida(Guid Id, string Nome, bool Ativo, int QuantidadeProdutos);
 
-public sealed record ProdutoEntrada(Guid TipoProdutoId, string Nome, decimal PrecoBase, bool Ativo = true);
-public sealed record ProdutoSaida(Guid Id, Guid TipoProdutoId, string TipoProdutoNome, string Nome, decimal PrecoBase, bool Ativo);
+public sealed record ProdutoEntrada(Guid TipoProdutoId, string Nome, decimal PrecoBase, int QuantidadeParcelas, bool Ativo = true);
+public sealed record ProdutoSaida(Guid Id, Guid TipoProdutoId, string TipoProdutoNome, string Nome, decimal PrecoBase, int? QuantidadeParcelas, bool Ativo);
 
 public sealed class TipoProdutoEntradaValidador : AbstractValidator<TipoProdutoEntrada>
 {
@@ -25,6 +25,7 @@ public sealed class ProdutoEntradaValidador : AbstractValidator<ProdutoEntrada>
         RuleFor(x => x.TipoProdutoId).NotEmpty().WithName("Tipo de produto");
         RuleFor(x => x.Nome).NotEmpty().MaximumLength(150).WithName("Nome");
         RuleFor(x => x.PrecoBase).GreaterThan(0).LessThan(10_000_000).PrecisionScale(14, 2, true).WithName("Preço base");
+        RuleFor(x => x.QuantidadeParcelas).GreaterThanOrEqualTo(1).WithName("Quantidade de parcelas");
     }
 }
 
@@ -95,7 +96,7 @@ public sealed class ProdutosController(AppDbContext db) : ControllerBase
         await db.Produtos.AsNoTracking()
             .Where(p => (tipoProdutoId == null || p.TipoProdutoId == tipoProdutoId) && (incluirInativos || (p.Ativo && p.TipoProduto!.Ativo)))
             .OrderBy(p => p.TipoProduto!.Nome).ThenBy(p => p.Nome)
-            .Select(p => new ProdutoSaida(p.Id, p.TipoProdutoId, p.TipoProduto!.Nome, p.Nome, p.PrecoBase, p.Ativo))
+            .Select(p => new ProdutoSaida(p.Id, p.TipoProdutoId, p.TipoProduto!.Nome, p.Nome, p.PrecoBase, p.QuantidadeParcelas, p.Ativo))
             .ToListAsync(ct);
 
     [HttpPost]
@@ -103,10 +104,18 @@ public sealed class ProdutosController(AppDbContext db) : ControllerBase
     {
         var tipo = await ObterTipoAsync(e.TipoProdutoId, ct);
         await GarantirNomeUnicoAsync(e, null, ct);
-        var p = new Produto { TipoProdutoId = tipo.Id, Nome = e.Nome.Trim(), PrecoBase = e.PrecoBase, Ativo = e.Ativo };
+        var p = new Produto
+        {
+            TipoProdutoId = tipo.Id,
+            Nome = e.Nome.Trim(),
+            PrecoBase = e.PrecoBase,
+            QuantidadeParcelas = e.QuantidadeParcelas,
+            Ativo = e.Ativo,
+        };
         db.Produtos.Add(p);
         await db.SaveChangesAsync(ct);
-        return Created($"/api/v1/produtos/{p.Id}", new ProdutoSaida(p.Id, tipo.Id, tipo.Nome, p.Nome, p.PrecoBase, p.Ativo));
+        return Created($"/api/v1/produtos/{p.Id}",
+            new ProdutoSaida(p.Id, tipo.Id, tipo.Nome, p.Nome, p.PrecoBase, p.QuantidadeParcelas, p.Ativo));
     }
 
     [HttpPut("{id:guid}")]
@@ -118,9 +127,10 @@ public sealed class ProdutosController(AppDbContext db) : ControllerBase
         p.TipoProdutoId = tipo.Id;
         p.Nome = e.Nome.Trim();
         p.PrecoBase = e.PrecoBase; // vendas antigas não mudam: o preço delas está congelado.
+        p.QuantidadeParcelas = e.QuantidadeParcelas;
         p.Ativo = e.Ativo;
         await db.SaveChangesAsync(ct);
-        return new ProdutoSaida(p.Id, tipo.Id, tipo.Nome, p.Nome, p.PrecoBase, p.Ativo);
+        return new ProdutoSaida(p.Id, tipo.Id, tipo.Nome, p.Nome, p.PrecoBase, p.QuantidadeParcelas, p.Ativo);
     }
 
     [HttpDelete("{id:guid}")]

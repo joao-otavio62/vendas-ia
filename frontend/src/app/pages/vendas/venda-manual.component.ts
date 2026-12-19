@@ -55,7 +55,9 @@ import { formatarDocumento, formatarMoeda } from '../../shared/formato';
           <label for="produto" class="rotulo">Produto</label>
           <select id="produto" class="campo" formControlName="produtoId" aria-describedby="dica-produto">
             <option value="" disabled>{{ form.controls.tipoProdutoId.value ? (carregandoProdutos() ? 'Carregando…' : 'Selecione o produto…') : 'Escolha o tipo primeiro' }}</option>
-            @for (p of produtos(); track p.id) { <option [value]="p.id">{{ p.nome }} — {{ moeda(p.precoBase) }}</option> }
+            @for (p of produtos(); track p.id) {
+              <option [value]="p.id">{{ p.nome }} — {{ moeda(p.precoBase) }} — {{ descricaoParcelas(p) }}</option>
+            }
           </select>
           @if (!form.controls.tipoProdutoId.value) { <p id="dica-produto" class="mt-1 text-xs text-suave">Liberado após escolher o tipo.</p> }
         </div>
@@ -81,6 +83,10 @@ export class VendaManualComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly moeda = formatarMoeda;
   protected readonly doc = formatarDocumento;
+  protected descricaoParcelas(produto: Produto): string {
+    if (produto.quantidadeParcelas === null) return 'parcelas não informadas';
+    return `${produto.quantidadeParcelas} ${produto.quantidadeParcelas === 1 ? 'parcela' : 'parcelas'}`;
+  }
 
   protected readonly tipos = signal<TipoProduto[]>([]);
   protected readonly produtos = signal<Produto[]>([]);

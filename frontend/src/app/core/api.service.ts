@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   ClienteDetalhe, ClienteEntrada, ClienteResumo, Compra, Pagina, Plano, Problema, Produto,
-  RespostaConversa, ResumoFinanceiro, TipoProduto, Usuario,
+  ProdutoAtualizacao, ProdutoEntrada, RespostaConversa, ResumoFinanceiro, TipoProduto, Usuario,
 } from './modelos';
 
 /** Cliente tipado da API. Um método por endpoint; nenhuma regra de negócio aqui. */
@@ -35,10 +35,10 @@ export class ApiService {
     if (tipoProdutoId) params = params.set('tipoProdutoId', tipoProdutoId);
     return this.http.get<Produto[]>(`${this.base}/produtos`, { params });
   }
-  criarProduto(p: { tipoProdutoId: string; nome: string; precoBase: number }) {
+  criarProduto(p: ProdutoEntrada) {
     return this.http.post<Produto>(`${this.base}/produtos`, { ...p, ativo: true });
   }
-  atualizarProduto(id: string, p: { tipoProdutoId: string; nome: string; precoBase: number; ativo: boolean }) {
+  atualizarProduto(id: string, p: ProdutoAtualizacao) {
     return this.http.put<Produto>(`${this.base}/produtos/${id}`, p);
   }
 

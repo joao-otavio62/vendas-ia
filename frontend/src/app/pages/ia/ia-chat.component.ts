@@ -96,11 +96,13 @@ export class IaChatComponent {
   protected readonly esperaMs = signal(0);
   protected readonly aviso = signal<string | null>(null);
   protected rascunho = '';
+  private retomadaPodeSerAplicada = true;
 
   constructor() {
     // Retoma uma conversa em andamento (ex.: o vendedor recarregou a página).
     this.api.sessaoAtiva().subscribe((s) => {
-      if (s) {
+      if (s && this.retomadaPodeSerAplicada) {
+        this.retomadaPodeSerAplicada = false;
         this.sessaoId.set(s.sessaoId);
         this.status.set(s.status);
         this.adicionar({ autor: 'ia', texto: s.mensagem, resposta: s });
@@ -119,6 +121,7 @@ export class IaChatComponent {
   protected enviar(): void {
     const texto = this.rascunho.trim();
     if (!texto || this.ocupado() || this.esperaMs() > 0) return;
+    this.retomadaPodeSerAplicada = false;
     this.aviso.set(null);
     this.ocupado.set(true);
     this.adicionar({ autor: 'eu', texto });
@@ -144,6 +147,7 @@ export class IaChatComponent {
   protected acao(a: 'confirmar' | 'editar' | 'cancelar'): void {
     const id = this.sessaoId();
     if (!id) return;
+    this.retomadaPodeSerAplicada = false;
     this.ocupado.set(true);
     this.adicionar({ autor: 'eu', texto: { confirmar: 'Confirmar', editar: 'Editar', cancelar: 'Cancelar' }[a] });
     this.api.acaoSessao(id, a).subscribe({

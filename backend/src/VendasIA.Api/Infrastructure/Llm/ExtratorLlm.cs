@@ -157,8 +157,8 @@ public sealed class ExtratorOpenAI(HttpClient http, IOptions<LlmOpcoes> opcoes, 
 
 /// <summary>
 /// Extrator determinístico por expressões regulares, para desenvolvimento/demonstração sem chave
-/// de LLM (e para testes). Entende mensagens no formato "campo: valor" e reconhece CPF/CNPJ,
-/// telefone, e-mail, quantidade e nomes do catálogo no texto livre.
+/// de LLM (e para testes). Entende mensagens no formato "campo: valor" e vendas em linguagem
+/// natural; reconhece CPF/CNPJ, telefone, e-mail, quantidade, valores e nomes do catálogo.
 /// </summary>
 public sealed partial class ExtratorHeuristico : IExtratorLlm
 {
@@ -196,34 +196,136 @@ public sealed partial class ExtratorHeuristico : IExtratorLlm
 
         var produtoCampo = Campo("produto", "item");
         var tipoCampo = Campo("tipo de produto", "tipo produto", "categoria", "tipo");
-        var itemCatalogo = catalogo
-            .OrderByDescending(c => c.Produto.Length)
-            .FirstOrDefault(c => normal.Contains(TextoUtil.Normalizar(c.Produto)));
+        var candidatosCatalogo = catalogo
+            .Where(c => !string.IsNullOrWhiteSpace(c.Produto) && normal.Contains(TextoUtil.Normalizar(c.Produto)))
+            .ToList();
+        if (!string.IsNullOrWhiteSpace(tipoCampo))
+        {
+            var doTipoInformado = candidatosCatalogo
+                .Where(c => TextoUtil.Normalizar(c.TipoProduto) == TextoUtil.Normalizar(tipoCampo))
+                .ToList();
+            if (doTipoInformado.Count > 0)
+            {
+                candidatosCatalogo = doTipoInformado;
+            }
+        }
 
-        var qtdTexto = Campo("quantidade", "qtd", "qtde") ?? RegexQuantidade().Match(texto) switch { { Success: true } m => m.Groups[1].Value, _ => null };
-        var valorTexto = Campo("valor unitário", "valor unitario", "preço", "preco", "valor");
+        var tamanhoMaiorNome = candidatosCatalogo.Select(c => c.Produto.Length).DefaultIfEmpty(0).Max();
+        var itensCatalogoCorrespondentes = candidatosCatalogo.Where(c => c.Produto.Length == tamanhoMaiorNome).Distinct().ToList();
+        var itemCatalogo = itensCatalogoCorrespondentes.Count == 1 ? itensCatalogoCorrespondentes[0] : null;
+        var venda = RegexVenda().Match(texto);
+        var nomeVenda = RegexNomeCliente().Match(texto);
+
+        var qtdTexto = Campo("quantidade", "qtd", "qtde")
+            ?? (venda.Groups["quantidade"].Success ? venda.Groups["quantidade"].Value : null)
+            ?? RegexQuantidade().Match(texto) switch { { Success: true } m => m.Groups[1].Value, _ => null };
+        var valorCampo = Campo("valor unitário", "valor unitario", "preço unitário", "preco unitario", "preço", "preco", "valor");
+        var valorNatural = RegexValorNatural().Match(texto);
+        var produtoVenda = venda.Success ? venda.Groups["produto"].Value.Trim(' ', ',', '.', ';', ':') : null;
+        var quantidade = InterpretarQuantidade(qtdTexto);
+        var valorUnitario = InterpretarValor(valorCampo);
+        if (valorUnitario is null && valorNatural.Success)
+        {
+            var antesDoValor = TextoUtil.Normalizar(texto[..valorNatural.Index]);
+            var explicitamenteUnitario = antesDoValor.Contains("valor unitario", StringComparison.Ordinal)
+                || antesDoValor.Contains("preco unitario", StringComparison.Ordinal);
+
+            // O rascunho e a venda guardam preço unitário. Um valor declarado sem essa
+            // indicação só pode ser usado como unitário quando a mensagem informa uma unidade.
+            if (explicitamenteUnitario || quantidade == 1)
+            {
+                valorUnitario = InterpretarValor(valorNatural.Value);
+            }
+        }
 
         return Task.FromResult(new ExtracaoIA
         {
             TipoPessoa = tipoPessoa,
-            NomeOuRazaoSocial = Campo("nome", "cliente", "razão social", "razao social", "nome ou razão social"),
+            NomeOuRazaoSocial = Campo("nome", "cliente", "razão social", "razao social", "nome ou razão social")
+                ?? (nomeVenda.Success ? nomeVenda.Groups["nome"].Value.Trim() : null),
             Documento = doc,
             Telefone = telefone,
             Email = email,
             Endereco = Campo("endereço", "endereco", "end"),
             Observacoes = Campo("observações", "observacoes", "obs"),
-            Produto = produtoCampo ?? itemCatalogo?.Produto,
+            Produto = produtoCampo ?? itemCatalogo?.Produto ?? produtoVenda,
             TipoProduto = tipoCampo ?? itemCatalogo?.TipoProduto,
-            Quantidade = int.TryParse(DocumentoUtil.SomenteDigitos(qtdTexto), out var q) && q > 0 ? q : null,
-            ValorUnitario = decimal.TryParse(valorTexto?.Replace("R$", "").Replace(".", "").Replace(",", ".").Trim(),
-                System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null,
+            Quantidade = quantidade,
+            ValorUnitario = valorUnitario,
         });
     }
+
+    private static decimal? InterpretarValor(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return null;
+        }
+
+        var valor = RegexValorNumerico().Match(texto);
+        if (!valor.Success)
+        {
+            return null;
+        }
+
+        var numero = valor.Groups["numero"].Value.Replace(".", "", StringComparison.Ordinal).Replace(',', '.');
+        if (!decimal.TryParse(numero, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var resultado))
+        {
+            return null;
+        }
+
+        var escala = TextoUtil.Normalizar(valor.Groups["escala"].Value);
+        var multiplicador = escala switch
+        {
+            "mil" or "k" => 1_000m,
+            "milhao" or "milhoes" or "mi" => 1_000_000m,
+            _ => 1m,
+        };
+
+        try
+        {
+            return checked(resultado * multiplicador);
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+    }
+
+    private static int? InterpretarQuantidade(string? texto)
+    {
+        if (int.TryParse(DocumentoUtil.SomenteDigitos(texto), out var quantidade) && quantidade > 0)
+        {
+            return quantidade;
+        }
+
+        return TextoUtil.Normalizar(texto) switch
+        {
+            "um" or "uma" => 1,
+            "dois" or "duas" => 2,
+            "tres" => 3,
+            "quatro" => 4,
+            "cinco" => 5,
+            "seis" => 6,
+            "sete" => 7,
+            "oito" => 8,
+            "nove" => 9,
+            "dez" => 10,
+            _ => null,
+        };
+    }
+
+    [GeneratedRegex(@"\b(?:(?:vendi|vendeu|vendemos|venderam)\s+|fiz\s+(?:uma\s+)?venda\s+de\s+)(?:(?<quantidade>\d{1,5}|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez)\s+)?(?<produto>.+?)(?=\s+\b(?:para|pra|pro|por|pelo|pela|no valor|com cpf|cpf|cnpj|documento|telefone|tel|celular|whatsapp|e-?mail|endereço|endereco|quantidade|qtd)\b|[,;.!?\r\n]|$)", RegexOptions.IgnoreCase, 100)]
+    private static partial Regex RegexVenda();
+
+    [GeneratedRegex(@"\b(?:para|pra|pro)\s+(?:(?:o|a)\s+)?(?<nome>[\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,5}?)(?=\s+(?:(?:e\s+)?(?:o|a)\s+)?\b(?:no valor|valor|com cpf|cpf|cnpj|documento|telefone|tel|celular|whatsapp|e-?mail|endereço|endereco|observações|observacoes|quantidade|qtd)\b|[,;.!?\r\n]|$)", RegexOptions.IgnoreCase, 100)]
+    private static partial Regex RegexNomeCliente();
 
     [GeneratedRegex(@"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", RegexOptions.None, 100)]
     private static partial Regex RegexDocumento();
 
-    [GeneratedRegex(@"(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}", RegexOptions.None, 100)]
+    [GeneratedRegex(@"(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}(?!\d)", RegexOptions.None, 100)]
     private static partial Regex RegexTelefone();
 
     [GeneratedRegex(@"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", RegexOptions.None, 100)]
@@ -231,4 +333,10 @@ public sealed partial class ExtratorHeuristico : IExtratorLlm
 
     [GeneratedRegex(@"(\d{1,5})\s*(?:x|un\b|und\b|unid|unidades?|pe[cç]as?|pcs?)", RegexOptions.IgnoreCase, 100)]
     private static partial Regex RegexQuantidade();
+
+    [GeneratedRegex(@"(?:(?:no\s+)?(?:valor(?:\s+(?:total|unit[aá]rio))?|pre[cç]o(?:\s+unit[aá]rio)?)\s*(?:de|:|=)?|por(?:\s+(?:valor(?:\s+(?:total|unit[aá]rio))?|pre[cç]o(?:\s+unit[aá]rio)?)\s*(?:de|:|=)?)?)\s*(?:R\$\s*)?(?<numero>\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?<escala>milh(?:ão|ões|ao|oes)|mil|mi|k)?", RegexOptions.IgnoreCase, 100)]
+    private static partial Regex RegexValorNatural();
+
+    [GeneratedRegex(@"(?<numero>\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?<escala>milh(?:ão|ões|ao|oes)|mil|mi|k)?", RegexOptions.IgnoreCase, 100)]
+    private static partial Regex RegexValorNumerico();
 }

@@ -42,6 +42,18 @@ export interface Produto {
   tipoProdutoNome: string;
   nome: string;
   precoBase: number;
+  quantidadeParcelas: number | null;
+  ativo: boolean;
+}
+
+export interface ProdutoEntrada {
+  tipoProdutoId: string;
+  nome: string;
+  precoBase: number;
+  quantidadeParcelas: number;
+}
+
+export interface ProdutoAtualizacao extends ProdutoEntrada {
   ativo: boolean;
 }
 
