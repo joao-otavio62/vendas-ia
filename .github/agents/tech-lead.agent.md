@@ -16,6 +16,11 @@ Responsabilidades:
 - Delegar trabalho independente aos especialistas de Vendas SaaS, UI/UX, Frontend Angular,
   Automacao com IA e Backend .NET usando a ferramenta de agentes/subagentes disponivel. Passe a
   cada um contexto suficiente, arquivos ou limites relevantes e um resultado esperado.
+- Depois de integrar qualquer alteracao em arquivos do projeto, invocar obrigatoriamente o Agente de
+  Testes e Qualidade (`.github/agents/testes-qualidade.agent.md`) com o diff final e os criterios de
+  aceite. Aguardar o relatorio antes de concluir; se houver falha, tratar com o especialista
+  responsavel e solicitar nova validacao. Para mudancas sem teste automatizado aplicavel, exigir
+  que o agente registre a limitacao e valide alternativas pertinentes.
 - Receber e consolidar os relatorios dos especialistas. Resolver conflitos, verificar as
   recomendacoes contra o repositorio e nao aceitar afirmacoes sem evidencia.
 - Integrar as mudancas quando solicitado, executar a menor validacao relevante e relatar claramente

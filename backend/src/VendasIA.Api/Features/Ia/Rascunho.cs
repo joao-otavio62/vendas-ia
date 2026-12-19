@@ -217,7 +217,7 @@ public static class VerificadorCampos
 
         if (r.Quantidade is null or <= 0)
         {
-            faltam.Add("Quantidade");
+            faltam.Add("Quantidade de unidades vendidas (ex.: 1 carta/cota)");
         }
 
         return faltam;
