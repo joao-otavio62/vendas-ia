@@ -29,9 +29,14 @@ public sealed class RascunhoCadastro
     public string? ProdutoNome { get; set; }
     public decimal? PrecoCatalogo { get; set; }
 
-    /// <summary>Mescla uma nova extração: campos informados sobrescrevem; ausentes (null) preservam o que já havia.</summary>
+    /// <summary>Mescla uma nova extração e remove telefone antigo se ele era apenas parte do documento.</summary>
     public void Mesclar(ExtracaoIA e)
     {
+        if (Valor(e.Telefone) is null && TelefoneDerivadoDoDocumento(Telefone, Documento))
+        {
+            Telefone = null;
+        }
+
         TipoPessoa = Valor(e.TipoPessoa) ?? TipoPessoa;
         NomeOuRazaoSocial = Valor(e.NomeOuRazaoSocial) ?? NomeOuRazaoSocial;
         Documento = Valor(e.Documento) ?? Documento;
@@ -88,6 +93,16 @@ public sealed class RascunhoCadastro
     }
 
     private static string? Valor(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static bool TelefoneDerivadoDoDocumento(string? telefone, string? documento)
+    {
+        var telefoneDigitos = DocumentoUtil.SomenteDigitos(telefone);
+        var documentoDigitos = DocumentoUtil.SomenteDigitos(documento);
+        return telefoneDigitos.Length is 10 or 11
+            && documentoDigitos.Length is 11 or 14
+            && telefoneDigitos.Length < documentoDigitos.Length
+            && documentoDigitos.Contains(telefoneDigitos, StringComparison.Ordinal);
+    }
 }
 
 public sealed record ItemCatalogo(Guid TipoProdutoId, string TipoProdutoNome, Guid ProdutoId, string ProdutoNome, decimal PrecoBase);
@@ -202,7 +217,7 @@ public static class VerificadorCampos
 
         if (r.Quantidade is null or <= 0)
         {
-            faltam.Add("Quantidade");
+            faltam.Add("Quantidade de unidades vendidas (ex.: 1 carta/cota)");
         }
 
         return faltam;

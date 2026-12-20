@@ -73,6 +73,7 @@ public sealed class AppDbContext(
             e.HasAlternateKey(x => new { x.VendedorId, x.Id });
             e.Property(x => x.Nome).HasMaxLength(150).IsRequired();
             e.Property(x => x.PrecoBase).HasPrecision(14, 2);
+            e.Property(x => x.QuantidadeParcelas).HasColumnName("QuantidadeParcelas");
             e.HasIndex(x => new { x.VendedorId, x.TipoProdutoId, x.Nome }).IsUnique();
             e.HasOne(x => x.TipoProduto).WithMany(t => t.Produtos)
                 .HasForeignKey(x => new { x.VendedorId, x.TipoProdutoId })

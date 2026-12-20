@@ -59,6 +59,8 @@ public sealed class Produto : ITenantOwned, IAuditavel
     public TipoProduto? TipoProduto { get; set; }
     public required string Nome { get; set; }
     public decimal PrecoBase { get; set; }
+    /// <summary>Null somente para produtos criados antes da inclusão deste dado no catálogo.</summary>
+    public int? QuantidadeParcelas { get; set; }
     public bool Ativo { get; set; } = true;
 }
 

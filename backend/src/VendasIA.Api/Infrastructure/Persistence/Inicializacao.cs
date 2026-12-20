@@ -25,6 +25,10 @@ public static class Inicializacao
             // (scripts/gerar-migracao-inicial.sh). Em produção isto é proibido: falha abaixo.
             logger.LogWarning("Nenhuma migração encontrada — criando o esquema com EnsureCreated (somente Development).");
             await db.Database.EnsureCreatedAsync();
+            // EnsureCreated não atualiza bancos de desenvolvimento já existentes. Adiciona a
+            // coluna nullable sem inventar parcelas para produtos legados; é idempotente.
+            await db.Database.ExecuteSqlRawAsync(
+                """ALTER TABLE IF EXISTS public.produtos ADD COLUMN IF NOT EXISTS "QuantidadeParcelas" integer NULL;""");
         }
         else
         {

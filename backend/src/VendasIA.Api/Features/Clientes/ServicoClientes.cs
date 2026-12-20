@@ -56,8 +56,34 @@ public sealed class ServicoClientes(
             .Skip((pagina - 1) * tamanho).Take(tamanho)
             .ToListAsync(ct);
 
+        // Consulta agregada somente para a página atual: uma linha distinta por cliente/categoria,
+        // sem carregar vendas fora da página ou disparar uma consulta por cliente.
+        var categoriasPorCliente = new Dictionary<Guid, List<string>>();
+        if (itens.Count > 0)
+        {
+            var ids = itens.Select(c => c.Id).ToArray();
+            var categorias = await db.Vendas.AsNoTracking()
+                .Where(v => ids.Contains(v.ClienteId))
+                .Select(v => new { v.ClienteId, Nome = v.Produto!.TipoProduto!.Nome })
+                .Distinct()
+                .OrderBy(x => x.ClienteId).ThenBy(x => x.Nome)
+                .ToListAsync(ct);
+
+            categoriasPorCliente = categorias
+                .GroupBy(x => x.ClienteId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Nome).ToList());
+        }
+
         return new Pagina<ClienteResumo>(
-            itens.Select(c => new ClienteResumo(c.Id, c.NomeOuRazaoSocial, c.TipoPessoa, DocumentoUtil.Mascarar(c.Documento), c.Telefone, c.CriadoEm)).ToList(),
+            itens.Select(c => new ClienteResumo(
+                c.Id,
+                c.NomeOuRazaoSocial,
+                c.TipoPessoa,
+                DocumentoUtil.Mascarar(c.Documento),
+                c.Telefone,
+                c.CriadoEm,
+                categoriasPorCliente.TryGetValue(c.Id, out var nomes) ? nomes : []))
+                .ToList(),
             pagina, tamanho, total);
     }
 

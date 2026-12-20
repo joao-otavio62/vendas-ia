@@ -18,13 +18,13 @@ const COOLDOWN_MS = 2500;
   selector: 'app-ia-chat',
   imports: [FormsModule, RouterLink],
   template: `
-    <div class="mx-auto flex h-[calc(100vh-7rem)] max-w-3xl flex-col md:h-[calc(100vh-3rem)]">
+    <div class="mx-auto flex h-[calc(100dvh-10.5rem)] min-h-64 max-w-3xl flex-col md:h-[calc(100dvh-4rem)]">
       <div>
         <h1 class="text-3xl font-extrabold">Cadastro com IA</h1>
-        <p class="mt-1 text-suave">Escreva como você falaria. Ex.: <em>“vendi 2 colares pra Ana Lima, CPF 529.982.247-25”</em>. Nada é salvo sem sua confirmação.</p>
+        <p class="mt-1 text-suave">Escreva como você falaria. Ex.: <em>“vendi 2 itens para Cliente Exemplo”</em>. Nada é salvo sem sua confirmação.</p>
       </div>
 
-      <div #rolagem class="mt-4 flex-1 space-y-3 overflow-y-auto rounded-2xl border border-borda bg-superficie-2/40 p-4" role="log" aria-live="polite" aria-label="Conversa com a IA">
+      <div #rolagem class="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border border-borda bg-superficie-2 p-3 sm:p-4" role="log" aria-live="polite" aria-label="Conversa com a IA">
         @for (b of bolhas(); track $index) {
           @if (b.autor === 'eu') {
             <p class="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-marca px-4 py-2 text-sobre-marca animate-surgir">{{ b.texto }}</p>
@@ -63,7 +63,7 @@ const COOLDOWN_MS = 2500;
         } @empty {
           <div class="grid h-full place-items-center text-center text-suave">
             <div>
-              <p class="text-4xl" aria-hidden="true">✨</p>
+              <svg aria-hidden="true" class="mx-auto h-8 w-8 text-suave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>
               <p class="mt-2">Mande a primeira venda. Pode ser em várias mensagens — eu vou juntando.</p>
             </div>
           </div>
@@ -71,14 +71,16 @@ const COOLDOWN_MS = 2500;
         @if (ocupado()) { <p class="w-fit rounded-2xl bg-superficie px-4 py-2 text-suave"><span class="animate-pulse">Interpretando…</span></p> }
       </div>
 
-      <form class="mt-3 flex gap-2" (ngSubmit)="enviar()">
+      <form class="mt-3 flex shrink-0 items-end gap-2" (ngSubmit)="enviar()">
         <label for="msg" class="sr-only">Mensagem</label>
         <textarea id="msg" name="msg" rows="2" maxlength="2000" class="campo flex-1 resize-none" [(ngModel)]="rascunho"
-          placeholder="Digite os dados do cliente e da venda…" (keydown.enter)="enterEnviar($event)"></textarea>
-        <button class="btn-primario self-end" [disabled]="!rascunho.trim() || ocupado() || esperaMs() > 0">
+          placeholder="Digite os dados do cliente e da venda…" (keydown.enter)="enterEnviar($event)"
+          aria-describedby="dica-envio"></textarea>
+        <button class="btn-primario" [disabled]="!rascunho.trim() || ocupado() || esperaMs() > 0">
           {{ esperaMs() > 0 ? 'Aguarde…' : 'Enviar' }}
         </button>
       </form>
+      <p id="dica-envio" class="mt-1 text-xs text-suave">Enter envia · Shift+Enter adiciona uma linha. Nada é salvo sem confirmar.</p>
       @if (aviso()) { <p class="mt-2 text-sm text-perigo" role="status">{{ aviso() }}</p> }
     </div>
   `,
@@ -96,11 +98,13 @@ export class IaChatComponent {
   protected readonly esperaMs = signal(0);
   protected readonly aviso = signal<string | null>(null);
   protected rascunho = '';
+  private retomadaPodeSerAplicada = true;
 
   constructor() {
     // Retoma uma conversa em andamento (ex.: o vendedor recarregou a página).
     this.api.sessaoAtiva().subscribe((s) => {
-      if (s) {
+      if (s && this.retomadaPodeSerAplicada) {
+        this.retomadaPodeSerAplicada = false;
         this.sessaoId.set(s.sessaoId);
         this.status.set(s.status);
         this.adicionar({ autor: 'ia', texto: s.mensagem, resposta: s });
@@ -119,6 +123,7 @@ export class IaChatComponent {
   protected enviar(): void {
     const texto = this.rascunho.trim();
     if (!texto || this.ocupado() || this.esperaMs() > 0) return;
+    this.retomadaPodeSerAplicada = false;
     this.aviso.set(null);
     this.ocupado.set(true);
     this.adicionar({ autor: 'eu', texto });
@@ -144,6 +149,7 @@ export class IaChatComponent {
   protected acao(a: 'confirmar' | 'editar' | 'cancelar'): void {
     const id = this.sessaoId();
     if (!id) return;
+    this.retomadaPodeSerAplicada = false;
     this.ocupado.set(true);
     this.adicionar({ autor: 'eu', texto: { confirmar: 'Confirmar', editar: 'Editar', cancelar: 'Cancelar' }[a] });
     this.api.acaoSessao(id, a).subscribe({
@@ -164,7 +170,8 @@ export class IaChatComponent {
     this.bolhas.update((l) => [...l, b]);
     queueMicrotask(() => {
       const el = this.rolagem()?.nativeElement;
-      el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el?.scrollTo({ top: el.scrollHeight, behavior: movimentoReduzido ? 'auto' : 'smooth' });
     });
   }
 

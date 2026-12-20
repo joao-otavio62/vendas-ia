@@ -110,6 +110,10 @@ sed -i "s|^SEED_ADMIN_SENHA=.*|SEED_ADMIN_SENHA=TroqueEstaSenha123|" .env
 docker compose -f docker-compose.dev.yml up --build
 ```
 
+- No Windows, se ainda não existir `.env`, use `Copy-Item .env.example .env` e preencha as chaves
+  indicadas acima antes de iniciar. O Postgres do Compose fica disponível em `localhost:5433`
+  por padrão, evitando conflito com uma instalação local na porta `5432`; ajuste `POSTGRES_PORT`
+  no `.env` se necessário.
 - Front: http://localhost:4200 · Swagger: http://localhost:5080/swagger
 - Entre com `SEED_ADMIN_EMAIL` / `SEED_ADMIN_SENHA` e use **Cadastro teste** para criar contas
   já ativas, ou siga o fluxo de assinatura com o gateway simulado (abaixo).
@@ -130,7 +134,7 @@ export PAGAMENTOS_WEBHOOK_SECRET=whsec_troque_em_dev   # mesmo valor do .env
 
 **Sem Docker:** `cd backend && dotnet run --project src/VendasIA.Api --launch-profile Development`
 (configure os segredos com `dotnet user-secrets` ou variáveis de ambiente) e
-`cd frontend && npm ci && npm start` (o `proxy.conf.json` encaminha `/api` para a porta 5080).
+`cd frontend && npm ci && npm run dev` (o proxy do Angular encaminha `/api` para a porta 5080).
 
 <sub>[↑ Back to contents](#contents)</sub>
 
@@ -183,7 +187,8 @@ Use uma chave de API do LLM e do Stripe **exclusiva deste app** (custos e audito
 
 1. Landing → **Assinar** → cadastro → checkout (Stripe ou simulado). Conta nasce `PendentePagamento`.
 2. Webhook assinado confirma → conta `Ativo` → login liberado. (Ou: Admin cria conta em **Cadastro teste**.)
-3. **Catálogo**: crie tipos (ex.: Bijuterias) e produtos.
+3. **Catálogo**: crie tipos (ex.: Bijuterias) e produtos com nome, preço base e quantidade
+   obrigatória de parcelas (inteiro positivo).
 4. **Cadastro com IA**: `vendi 2 colares pra Ana Lima, CPF 529.982.247-25, tel 11 98888-7777`
    → a IA pede o que falta → resumo → **Confirmar** grava Cliente + Venda (preço congelado).
 5. **WhatsApp**: vincule o número em **Minha conta** e mande a mesma mensagem ao número oficial;

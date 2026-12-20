@@ -1,8 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl, FormGroup, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators,
+} from '@angular/forms';
 import { ApiService, mensagemDeErro } from '../../core/api.service';
-import { Produto, TipoProduto } from '../../core/modelos';
+import { Produto, ProdutoAtualizacao, ProdutoEntrada, TipoProduto } from '../../core/modelos';
 import { formatarMoeda } from '../../shared/formato';
+
+const inteiroPositivo: ValidatorFn = (control) =>
+  Number.isInteger(control.value) && control.value >= 1 ? null : { inteiroPositivo: true };
 
 @Component({
   selector: 'app-catalogo',
@@ -58,28 +63,54 @@ import { formatarMoeda } from '../../shared/formato';
             <label for="p-preco" class="rotulo">Preço base (R$)</label>
             <input id="p-preco" type="number" min="0.01" step="0.01" inputmode="decimal" class="campo" formControlName="precoBase" />
           </div>
+          <div>
+            <label for="p-parcelas" class="rotulo">Quantidade de parcelas (obrigatório)</label>
+            <input id="p-parcelas" type="number" min="1" step="1" inputmode="numeric" required aria-required="true" class="campo"
+              formControlName="quantidadeParcelas"
+              (input)="atualizarAvisoParcelasLegado()"
+              [attr.aria-invalid]="erroQuantidadeParcelas() ? 'true' : null"
+              [attr.aria-describedby]="erroQuantidadeParcelas() ? 'dica-p-parcelas erro-p-parcelas' : 'dica-p-parcelas'" />
+            <p id="dica-p-parcelas" class="mt-1 text-xs text-suave">Informe um número inteiro igual ou maior que 1.</p>
+            @if (editando() && produtoEmEdicaoSemParcelas()) {
+              <p class="mt-1 text-xs text-perigo" role="status">
+                Este produto legado está sem a quantidade de parcelas. Preencha antes de salvar.
+              </p>
+            }
+            @if (erroQuantidadeParcelas(); as mensagem) {
+              <p id="erro-p-parcelas" class="erro-campo" role="alert">{{ mensagem }}</p>
+            }
+          </div>
           <div class="flex items-end gap-2">
             <button class="btn-primario w-full" [disabled]="formProduto.invalid">{{ editando() ? 'Salvar' : 'Adicionar' }}</button>
             @if (editando()) { <button type="button" class="btn-fantasma" (click)="cancelarEdicao()">Cancelar</button> }
           </div>
         </form>
 
-        <div class="mt-5 overflow-x-auto">
-          <table class="w-full min-w-[520px] text-left text-sm">
-            <thead class="text-suave"><tr><th class="py-2 font-medium">Produto</th><th class="font-medium">Tipo</th><th class="font-medium">Preço</th><th class="sr-only">Ações</th></tr></thead>
+        <div class="tabela-responsiva-wrap mt-5">
+          <table class="tabela-responsiva w-full text-left text-sm">
+            <thead class="text-suave"><tr><th scope="col" class="py-2 font-medium">Produto</th><th scope="col" class="font-medium">Tipo</th><th scope="col" class="font-medium">Preço</th><th scope="col" class="font-medium">Parcelas</th><th scope="col" class="sr-only">Ações</th></tr></thead>
             <tbody class="divide-y divide-borda">
               @for (p of produtosFiltrados(); track p.id) {
                 <tr [class.opacity-60]="!p.ativo">
-                  <td class="py-3 font-medium">{{ p.nome }}</td>
-                  <td>{{ p.tipoProdutoNome }}</td>
-                  <td>{{ moeda(p.precoBase) }}</td>
-                  <td class="whitespace-nowrap text-right">
+                  <td data-label="Produto" class="py-3 font-medium">{{ p.nome }}</td>
+                  <td data-label="Tipo">{{ p.tipoProdutoNome }}</td>
+                  <td data-label="Preço">{{ moeda(p.precoBase) }}</td>
+                  <td data-label="Parcelas">
+                    @if (p.quantidadeParcelas === null) {
+                      <span class="text-perigo">Não informada</span>
+                    } @else {
+                      {{ p.quantidadeParcelas }}
+                    }
+                  </td>
+                  <td data-label="Ações" class="whitespace-nowrap text-right">
                     <button type="button" class="btn-fantasma min-h-9 px-2 text-sm" (click)="editar(p)">Editar</button>
-                    <button type="button" class="btn-fantasma min-h-9 px-2 text-sm" (click)="alternarProduto(p)">{{ p.ativo ? 'Inativar' : 'Reativar' }}</button>
+                    <button type="button" class="btn-fantasma min-h-9 px-2 text-sm" (click)="alternarProduto(p)">
+                      {{ p.ativo ? 'Inativar' : 'Reativar' }}
+                    </button>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="py-6 text-center text-suave">Nenhum produto {{ nomeFiltro() ? 'neste tipo' : 'cadastrado' }}.</td></tr>
+                <tr><td colspan="5" class="py-6 text-center text-suave">Nenhum produto {{ nomeFiltro() ? 'neste tipo' : 'cadastrado' }}.</td></tr>
               }
             </tbody>
           </table>
@@ -104,10 +135,14 @@ export class CatalogoComponent {
   protected readonly produtosFiltrados = computed(() =>
     this.produtos().filter((p) => !this.filtroTipo() || p.tipoProdutoId === this.filtroTipo()));
 
-  protected readonly formProduto = inject(NonNullableFormBuilder).group({
-    tipoProdutoId: ['', Validators.required],
-    nome: ['', [Validators.required, Validators.maxLength(150)]],
-    precoBase: [0, [Validators.required, Validators.min(0.01)]],
+  private readonly fb = inject(NonNullableFormBuilder);
+  protected readonly formProduto = new FormGroup({
+    tipoProdutoId: this.fb.control('', Validators.required),
+    nome: this.fb.control('', [Validators.required, Validators.maxLength(150)]),
+    precoBase: this.fb.control(0, [Validators.required, Validators.min(0.01)]),
+    quantidadeParcelas: new FormControl<number | null>(null, [
+      Validators.required, Validators.min(1), inteiroPositivo,
+    ]),
   });
 
   constructor() {
@@ -131,26 +166,84 @@ export class CatalogoComponent {
 
   protected editar(p: Produto): void {
     this.editando.set(p.id);
-    this.formProduto.setValue({ tipoProdutoId: p.tipoProdutoId, nome: p.nome, precoBase: p.precoBase });
+    this.erro.set(null);
+    this.formProduto.setValue({
+      tipoProdutoId: p.tipoProdutoId,
+      nome: p.nome,
+      precoBase: p.precoBase,
+      quantidadeParcelas: p.quantidadeParcelas,
+    });
   }
 
   protected cancelarEdicao(): void {
     this.editando.set(null);
-    this.formProduto.reset({ tipoProdutoId: this.filtroTipo() ?? '', nome: '', precoBase: 0 });
+    this.formProduto.reset({
+      tipoProdutoId: this.filtroTipo() ?? '',
+      nome: '',
+      precoBase: 0,
+      quantidadeParcelas: null,
+    });
+  }
+
+  protected produtoEmEdicaoSemParcelas(): boolean {
+    const produto = this.produtos().find((p) => p.id === this.editando());
+    return produto?.quantidadeParcelas === null && this.formProduto.controls.quantidadeParcelas.value === null;
+  }
+
+  protected atualizarAvisoParcelasLegado(): void {
+    const control = this.formProduto.controls.quantidadeParcelas;
+    if (control.valid && this.erro()?.includes('ainda não informa a quantidade de parcelas')) {
+      this.erro.set(null);
+    }
+  }
+
+  protected erroQuantidadeParcelas(): string | null {
+    const control = this.formProduto.controls.quantidadeParcelas;
+    if (!control.touched && !control.dirty) return null;
+    if (control.hasError('required')) return 'Informe a quantidade de parcelas.';
+    if (control.hasError('min')) return 'A quantidade deve ser pelo menos 1.';
+    if (control.hasError('inteiroPositivo')) return 'Use um número inteiro igual ou maior que 1, sem casas decimais.';
+    return null;
   }
 
   protected salvarProduto(): void {
-    if (this.formProduto.invalid) return;
+    if (this.formProduto.invalid) {
+      this.formProduto.markAllAsTouched();
+      return;
+    }
     const v = this.formProduto.getRawValue();
+    const quantidadeParcelas = v.quantidadeParcelas;
+    if (typeof quantidadeParcelas !== 'number' || !Number.isInteger(quantidadeParcelas) || quantidadeParcelas < 1) {
+      this.formProduto.controls.quantidadeParcelas.markAsTouched();
+      return;
+    }
     const id = this.editando();
     const atual = this.produtos().find((p) => p.id === id);
-    const req = id ? this.api.atualizarProduto(id, { ...v, ativo: atual?.ativo ?? true }) : this.api.criarProduto(v);
+    const entrada: ProdutoEntrada = { ...v, quantidadeParcelas };
+    const req = id
+      ? this.api.atualizarProduto(id, { ...entrada, ativo: atual?.ativo ?? true })
+      : this.api.criarProduto(entrada);
     // Em caso de erro, o formulário mantém o que foi digitado.
     req.subscribe({ next: () => { this.erro.set(null); this.cancelarEdicao(); this.carregar(); }, error: (e) => this.erro.set(mensagemDeErro(e)) });
   }
 
   protected alternarProduto(p: Produto): void {
-    this.api.atualizarProduto(p.id, { tipoProdutoId: p.tipoProdutoId, nome: p.nome, precoBase: p.precoBase, ativo: !p.ativo })
-      .subscribe({ next: () => this.carregar(), error: (e) => this.erro.set(mensagemDeErro(e)) });
+    if (p.quantidadeParcelas === null) {
+      this.editar(p);
+      this.erro.set(`O produto "${p.nome}" ainda não informa a quantidade de parcelas. Preencha esse campo e salve antes de ${p.ativo ? 'inativar' : 'reativar'} o produto.`);
+      return;
+    }
+    const atualizacao: ProdutoAtualizacao = {
+      tipoProdutoId: p.tipoProdutoId,
+      nome: p.nome,
+      precoBase: p.precoBase,
+      quantidadeParcelas: p.quantidadeParcelas,
+      ativo: !p.ativo,
+    };
+    this.api.atualizarProduto(p.id, atualizacao)
+      .subscribe({
+        next: () => { this.erro.set(null); this.carregar(); },
+        error: (e) => this.erro.set(mensagemDeErro(e)),
+      });
   }
 }

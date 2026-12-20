@@ -46,7 +46,6 @@ export function totaisPorMes(compras: Compra[], agora = new Date()): { rotulo: s
       <div class="mt-5 grid gap-4 sm:grid-cols-3">
         @for (k of cards(); track k.rotulo) {
           <div class="cartao relative overflow-hidden">
-            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sol to-marca" aria-hidden="true"></div>
             <p class="text-sm font-medium text-suave">{{ k.rotulo }}</p>
             <p class="mt-1 font-display text-3xl font-extrabold">{{ moeda(k.valor) }}</p>
           </div>
@@ -74,22 +73,23 @@ export function totaisPorMes(compras: Compra[], agora = new Date()): { rotulo: s
         <section class="cartao" [attr.aria-labelledby]=\"'grafico-' + c.id\">
           <h3 [id]=\"'grafico-' + c.id\" class="text-lg font-bold">Compras nos últimos 6 meses</h3>
           <div class="relative mt-4 h-56"><canvas #grafico role="img" [attr.aria-label]="descricaoGrafico()"></canvas></div>
+          <p class="mt-2 text-sm text-suave">{{ descricaoGrafico() }}</p>
         </section>
       </div>
 
-      <section class="cartao mt-6 overflow-x-auto" [attr.aria-labelledby]=\"'hist-' + c.id\">
+      <section class="cartao tabela-responsiva-wrap mt-6" [attr.aria-labelledby]=\"'hist-' + c.id\">
         <h3 [id]=\"'hist-' + c.id\" class="text-lg font-bold">Histórico de compras <span class="selo">{{ resumo()?.quantidadeCompras ?? 0 }}</span></h3>
-        <table class="mt-3 w-full min-w-[600px] text-left text-sm">
-          <thead class="text-suave"><tr><th class="py-2 font-medium">Data</th><th class="font-medium">Produto</th><th class="font-medium">Categoria</th><th class="text-right font-medium">Qtd</th><th class="text-right font-medium">Unitário</th><th class="text-right font-medium">Total</th></tr></thead>
+        <table class="tabela-responsiva mt-3 w-full text-left text-sm">
+          <thead class="text-suave"><tr><th scope="col" class="py-2 font-medium">Data</th><th scope="col" class="font-medium">Produto</th><th scope="col" class="font-medium">Categoria</th><th scope="col" class="text-right font-medium">Qtd</th><th scope="col" class="text-right font-medium">Unitário</th><th scope="col" class="text-right font-medium">Total</th></tr></thead>
           <tbody class="divide-y divide-borda">
             @for (v of compras(); track v.vendaId) {
               <tr>
-                <td class="py-2.5 whitespace-nowrap">{{ data(v.dataVenda) }}</td>
-                <td class="font-medium">{{ v.produto }}</td>
-                <td><span class="selo">{{ v.tipoProduto }}</span></td>
-                <td class="text-right">{{ v.quantidade }}</td>
-                <td class="text-right">{{ moeda(v.valorUnitario) }}</td>
-                <td class="text-right font-semibold">{{ moeda(v.valorTotal) }}</td>
+                <td data-label="Data" class="py-2.5 whitespace-nowrap">{{ data(v.dataVenda) }}</td>
+                <td data-label="Produto" class="font-medium">{{ v.produto }}</td>
+                <td data-label="Categoria"><span class="selo">{{ v.tipoProduto }}</span></td>
+                <td data-label="Quantidade" class="text-right">{{ v.quantidade }}</td>
+                <td data-label="Unitário" class="text-right">{{ moeda(v.valorUnitario) }}</td>
+                <td data-label="Total" class="text-right font-semibold">{{ moeda(v.valorTotal) }}</td>
               </tr>
             } @empty {
               <tr><td colspan="6" class="py-6 text-center text-suave">Nenhuma compra registrada ainda.</td></tr>

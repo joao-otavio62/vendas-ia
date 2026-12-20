@@ -11,6 +11,8 @@ module.exports = {
         superficie: token('superficie'),
         'superficie-2': token('superficie-2'),
         borda: token('borda'),
+        regua: token('regua'),
+        'borda-controle': token('borda-controle'),
         texto: token('texto'),
         suave: token('texto-suave'),
         marca: token('marca'),
