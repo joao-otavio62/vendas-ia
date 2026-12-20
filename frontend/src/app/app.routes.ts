@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import {
   adminGuard,
+  autenticadoChildGuard,
   autenticadoGuard,
   visitanteGuard,
 } from './core/interceptores';
@@ -39,6 +40,7 @@ export const routes: Routes = [
   {
     path: 'app',
     canActivate: [autenticadoGuard],
+    canActivateChild: [autenticadoChildGuard],
     loadComponent: () =>
       import('./pages/app-shell/app-shell.component').then(
         (m) => m.AppShellComponent,

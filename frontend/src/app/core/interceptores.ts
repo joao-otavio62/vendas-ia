@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
@@ -38,9 +38,19 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   );
 };
 
+const redirecionarParaLogin = (estado: { url: string }): ReturnType<Router['createUrlTree']> => {
+  const router = inject(Router);
+  return router.createUrlTree(['/login'], { queryParams: { voltar: estado.url } });
+};
+
 export const autenticadoGuard: CanActivateFn = (_r, estado) => {
   const auth = inject(AuthService);
-  return auth.autenticado() ? true : inject(Router).createUrlTree(['/login'], { queryParams: { voltar: estado.url } });
+  return auth.autenticado() ? true : redirecionarParaLogin(estado);
+};
+
+export const autenticadoChildGuard: CanActivateChildFn = (_r, estado) => {
+  const auth = inject(AuthService);
+  return auth.autenticado() ? true : redirecionarParaLogin(estado);
 };
 
 export const adminGuard: CanActivateFn = () =>

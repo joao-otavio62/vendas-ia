@@ -378,3 +378,49 @@ invoca-los como subagentes quando o trabalho justificar.
   — 4 aprovados, 0 falhas; `git diff --check` — exit 0.
 - Limitacao: nao foi feita verificacao manual em navegador. Git reportou avisos de conversao
   LF/CRLF em arquivos do worktree, sem falhas de whitespace.
+
+### 2026-12-20 — Expiracao de sessao por inatividade e fechamento do navegador
+
+- Objetivo: encerrar a sessao apos 15 minutos sem atividade, exigir autenticacao nas rotas privadas
+  e impedir a persistencia do cookie de refresh ao fechar o navegador.
+- Agentes: Security Review identificou dois riscos MEDIUM relacionados a refresh apos inatividade
+  e cookie persistente; Backend .NET tornou o cookie de refresh apenas de sessao e adicionou teste;
+  Frontend Angular implementou temporizador de inatividade, verificacao ao retornar a aba e guarda
+  para rotas filhas; Agente de Testes e Qualidade ainda precisa validar o diff integrado.
+- Arquivos: `backend/src/VendasIA.Api/Features/Auth/Auth.cs`,
+  `backend/tests/VendasIA.Tests/Integration/SegurancaApiTests.cs`,
+  `frontend/src/app/app.routes.ts`, `frontend/src/app/core/auth.service.ts`,
+  `frontend/src/app/core/interceptores.ts` e os testes novos
+  `frontend/src/app/core/auth.service.spec.ts` e
+  `frontend/src/app/core/rotas-autenticacao.spec.ts`.
+- Decisoes: o cookie HttpOnly nao define `Expires`/`MaxAge`; o frontend encerra a sessao aos
+  15 minutos e nao considera renovacao de token como atividade; `/app` e seus filhos exigem
+  autenticacao e a API mantem a politica global de autorizacao. O monitoramento de inatividade e
+  por aba; atividade em outra aba nao estende o prazo desta.
+- Validacoes reportadas pelos especialistas: `npm run build` e `npm run test:ci` passaram
+  (30 testes); testes focados do frontend passaram (8 testes); os testes de integracao .NET
+  selecionados passaram (2 testes); `git diff --check` sem erros de whitespace.
+- Limitacao: a revisao de seguranca recebida cobriu autenticacao/sessao e nao constitui uma
+  auditoria abrangente de todas as areas da aplicacao. Restauracao de sessoes pelo navegador pode
+  variar; cookies sem expiracao sao cookies de sessao, mas alguns navegadores podem restaurar a
+  sessao anterior.
+
+### 2026-12-20 — Validacao final de autenticacao e revisao de seguranca
+
+- Agentes: Agente de Testes e Qualidade validou o diff final e identificou que restaurar uma sessao
+  pouco antes do limite poderia reiniciar o prazo. O Tech Lead preservou o timestamp de atividade e
+  adicionou um teste de regressao; o agente confirmou o resultado final. Security Review realizou
+  uma revisao abrangente do codigo da aplicacao e nao encontrou vulnerabilidades adicionais.
+- Validacoes finais: 11 testes Angular focados aprovados; `npm run build` concluido; 2 testes de
+  integracao .NET selecionados aprovados; `git diff --check` sem erros de whitespace. A API privada
+  continua retornando 401 sem token e o cookie de login nao tem `Expires`/`Max-Age`.
+- Pendencias: nao houve teste manual em navegador real; algumas configuracoes podem restaurar
+  cookies ou `sessionStorage` ao reabrir/duplicar abas. A validacao da rota privada cobriu um
+  endpoint representativo, nao todos os endpoints individualmente.
+
+### 2026-12-20 — Escopo das revisoes de seguranca
+
+- A limitacao registrada na entrada anterior descreve a primeira revisao, focada em autenticacao e
+  sessao. Uma revisao repo-wide subsequente foi solicitada; o Security Review nao reportou achados
+  adicionais nas categorias e no codigo de aplicacao revisados. Nenhuma alteracao extra de codigo
+  foi indicada por esse relatorio.

@@ -169,7 +169,7 @@ public sealed class AuthController(
             await tokens.RevogarAsync(rt, ct);
         }
 
-        Response.Cookies.Delete(CookieRefresh, OpcoesCookie(DateTimeOffset.UnixEpoch));
+        Response.Cookies.Delete(CookieRefresh, OpcoesCookie());
         return NoContent();
     }
 
@@ -185,16 +185,15 @@ public sealed class AuthController(
         new(v.Id, v.Nome, v.Email, v.Role, v.TelefoneWhatsApp, v.StatusAssinatura, v.PlanoCodigo);
 
     private void DefinirCookie(ParTokens par) =>
-        Response.Cookies.Append(CookieRefresh, par.RefreshToken, OpcoesCookie(par.RefreshExpiraEm));
+        Response.Cookies.Append(CookieRefresh, par.RefreshToken, OpcoesCookie());
 
-    private CookieOptions OpcoesCookie(DateTimeOffset expira) => new()
+    private CookieOptions OpcoesCookie() => new()
     {
         HttpOnly = true,
         // Em Development o front roda em http://localhost via proxy; em produção, só HTTPS.
         Secure = !ambiente.IsDevelopment(),
         SameSite = SameSiteMode.Strict,
         Path = "/api/v1/auth",
-        Expires = expira,
         IsEssential = true,
     };
 }

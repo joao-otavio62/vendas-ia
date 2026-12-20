@@ -52,6 +52,31 @@ public sealed class SegurancaApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LoginDefineCookieDeRefreshSemPersistencia()
+    {
+        const string email = "sessao@teste.com";
+        const string senha = "SenhaForte123";
+        using (var escopo = _app.Services.CreateScope())
+        {
+            var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Vendedores.Add(new Vendedor
+            {
+                Nome = email, Email = email, StatusAssinatura = StatusAssinatura.Ativo, CriadoEm = DateTimeOffset.UtcNow,
+                SenhaHash = escopo.ServiceProvider.GetRequiredService<IHashSenha>().Gerar(senha),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var login = await _app.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { email, senha });
+        login.StatusCode.Should().Be(HttpStatusCode.OK);
+        login.Headers.TryGetValues("Set-Cookie", out var setCookie).Should().BeTrue();
+        var cookie = setCookie.Should().ContainSingle().Which.ToLowerInvariant();
+        cookie.Should().Contain("vendasia_rt=");
+        cookie.Should().NotContain("expires=");
+        cookie.Should().NotContain("max-age=");
+    }
+
+    [Fact]
     public async Task Cliente_de_outro_vendedor_retorna_404()
     {
         var a = await ClienteLogadoAsync("a@teste.com");
