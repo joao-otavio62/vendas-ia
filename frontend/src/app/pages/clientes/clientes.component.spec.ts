@@ -27,6 +27,13 @@ describe('ClientesComponent após cadastro', () => {
     documentoMascarado: null,
     telefone: null,
     criadoEm: clienteCriado.criadoEm,
+    categoriasCompradas: ['Imóveis', 'Automóveis'],
+  };
+  const resumoSemCompras: ClienteResumo = {
+    ...resumoCriado,
+    id: 'cliente-sem-compras',
+    nomeOuRazaoSocial: 'Bruno Sem Compras',
+    categoriasCompradas: [],
   };
   const paginaVazia: Pagina<ClienteResumo> = {
     itens: [],
@@ -37,7 +44,11 @@ describe('ClientesComponent após cadastro', () => {
   };
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj<ApiService>('ApiService', ['tipos', 'clientes', 'criarCliente']);
+    api = jasmine.createSpyObj<ApiService>('ApiService', [
+      'tipos',
+      'clientes',
+      'criarCliente',
+    ]);
     api.tipos.and.returnValue(of([]));
     api.criarCliente.and.returnValue(of(clienteCriado));
 
@@ -58,21 +69,26 @@ describe('ClientesComponent após cadastro', () => {
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
-    const botaoNovo = Array.from(host.querySelectorAll('button'))
-      .find((botao) => botao.textContent?.includes('+ Novo cliente'));
+    const botaoNovo = Array.from(host.querySelectorAll('button')).find(
+      (botao) => botao.textContent?.includes('+ Novo cliente'),
+    );
     expect(botaoNovo).toBeDefined();
     botaoNovo!.click();
     fixture.detectChanges();
 
-    const campoNome = host.querySelector<HTMLInputElement>('input[id$="-nome"]')!;
+    const campoNome =
+      host.querySelector<HTMLInputElement>('input[id$="-nome"]')!;
     campoNome.value = clienteCriado.nomeOuRazaoSocial;
     campoNome.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
-    host.querySelector<HTMLFormElement>('form')!.dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
+    host
+      .querySelector<HTMLFormElement>('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
 
+    expect(
+      'categoria' in api.criarCliente.calls.mostRecent().args[0],
+    ).toBeFalse();
     expect(api.clientes.calls.mostRecent().args[0]).toEqual({
       busca: clienteCriado.nomeOuRazaoSocial,
       tipoProdutoId: null,
@@ -80,14 +96,32 @@ describe('ClientesComponent após cadastro', () => {
       tamanhoPagina: 20,
     });
 
-    consultaAtualizada.next({ ...paginaVazia, itens: [resumoCriado], totalItens: 1, totalPaginas: 1 });
+    consultaAtualizada.next({
+      ...paginaVazia,
+      itens: [resumoCriado, resumoSemCompras],
+      totalItens: 2,
+      totalPaginas: 1,
+    });
     fixture.detectChanges();
-    expect(host.querySelector('#aba-lista')?.getAttribute('aria-selected')).toBe('true');
-    expect(host.querySelector('#painel-lista')?.hasAttribute('hidden')).toBeFalse();
-    expect(host.querySelector('tbody')?.textContent).toContain(clienteCriado.nomeOuRazaoSocial);
+    expect(
+      host.querySelector('#aba-lista')?.getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(
+      host.querySelector('#painel-lista')?.hasAttribute('hidden'),
+    ).toBeFalse();
+    expect(host.querySelector('tbody')?.textContent).toContain(
+      clienteCriado.nomeOuRazaoSocial,
+    );
+    const linhas = host.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(linhas[0].querySelector('[data-label="Categoria"]')?.textContent)
+      .toContain('Imóveis, Automóveis');
+    expect(linhas[1].querySelector('[data-label="Categoria"]')?.textContent)
+      .toContain('Sem compras');
 
     consultaInicial.next(paginaVazia);
     fixture.detectChanges();
-    expect(host.querySelector('tbody')?.textContent).toContain(clienteCriado.nomeOuRazaoSocial);
+    expect(host.querySelector('tbody')?.textContent).toContain(
+      clienteCriado.nomeOuRazaoSocial,
+    );
   });
 });

@@ -449,3 +449,64 @@ invoca-los como subagentes quando o trabalho justificar.
   ampliada para verificar que o ID retornado pelo cadastro aparece em `itens`.
 - Resultado final: spec focado Angular — 1 aprovado; build Angular — concluido; teste de
   integracao — 1 aprovado, 0 falhas; `git diff --check` — exit 0. Sem validacao manual em navegador.
+
+### 2026-12-20 — Exibicao das categorias compradas na carteira de clientes
+
+- Objetivo: mostrar na listagem de clientes os tipos de produto associados às compras efetivamente
+  registradas.
+- Decisoes: a API retorna `categoriasCompradas` com nomes distintos apenas para os clientes da
+  página consultada; clientes sem vendas recebem lista vazia. A interface exibe todas as categorias
+  e informa “Sem compras” quando não há dados. Categoria comprada permanece derivada das vendas,
+  não como campo de entrada do cadastro do cliente.
+- Agentes: Especialista Backend .NET implementou contrato, consulta em lote e teste de integração;
+  Engenheiro Frontend Angular atualizou modelo, renderização e teste, ajustando o tipo usado na tela
+  de venda manual para os campos necessários.
+- Arquivos: `backend/src/VendasIA.Api/Features/Clientes/ClientesContratos.cs`,
+  `backend/src/VendasIA.Api/Features/Clientes/ServicoClientes.cs`,
+  `backend/tests/VendasIA.Tests/Integration/SegurancaApiTests.cs`,
+  `frontend/src/app/core/modelos.ts`, `frontend/src/app/pages/clientes/clientes.component.ts`,
+  `frontend/src/app/pages/clientes/clientes.component.spec.ts` e
+  `frontend/src/app/pages/vendas/venda-manual.component.ts`.
+- Validacoes dos especialistas: integração PostgreSQL — 2 aprovados, 0 falhas; spec Angular focado
+  — 1 aprovado; build Angular concluído; `git diff --check` sem erros. O Tech Lead ajustou o
+  `colspan` da linha vazia após a inclusão da coluna. Validação final do Agente de Testes e Qualidade
+  solicitada.
+- Pendencias: não foi feita validação visual em navegador; `package-lock.json` não rastreado
+  preexistente foi preservado sem leitura ou alteração.
+
+### 2026-12-20 — Tornando explícito o estado sem compras
+
+- Objetivo: concluir a acessibilidade do estado vazio na coluna de categorias compradas e proteger
+  o contrato de cadastro.
+- Revisao: o Agente de Testes e Qualidade considerou inconclusivo um `aria-label` aplicado a um
+  `span` genérico. O Tech Lead substituiu o traço por texto visível “Sem compras” e adicionou uma
+  asserção para garantir que o cadastro não envie o campo `categoria`, ausente do contrato da API.
+- Arquivos: `frontend/src/app/pages/clientes/clientes.component.ts`,
+  `frontend/src/app/pages/clientes/clientes.component.spec.ts` e `docs/AGENTES-IA.md`.
+- Validacoes executadas pelo Tech Lead: spec Angular focado — 1 aprovado; `npm run build` —
+  concluído. A integração .NET focada da etapa anterior — 2 aprovados. Validação de acompanhamento
+  do Agente de Testes e Qualidade solicitada para o diff atualizado.
+
+### 2026-12-20 — Atualizando o ambiente local da carteira
+
+- Objetivo: investigar a tela que deixou de exibir corretamente a lista depois da atualização.
+- Diagnostico: no Docker Compose de desenvolvimento, o serviço `web` estava parado com código 255
+  havia seis horas e a API ainda usava um container criado seis horas antes das alterações.
+- Acao: reconstruída e iniciada a API e reiniciado o serviço web com `docker compose -f
+  docker-compose.dev.yml up -d --build api web`; o banco foi mantido.
+- Resultado: API `/health/ready` e página web em `http://localhost:4200/` responderam HTTP 200; os
+  três serviços aparecem ativos. A captura anterior provavelmente refletia a interface/servidor
+  desatualizados. O usuário deve recarregar a aplicação local para confirmar visualmente.
+- Limitacao: não consultei dados de clientes nem validei visualmente uma sessão autenticada; a
+  quantidade de clientes reais permanece sem verificação nesta investigação.
+
+### 2026-12-20 — Validacao final das categorias compradas
+
+- Agente de Testes e Qualidade revisou o diff final e confirmou o texto visível “Sem compras”, o
+  payload de cadastro sem o campo `categoria`, a consulta agregada por página e o isolamento por
+  vendedor.
+- Resultados: integração .NET focada — 2 aprovados, 0 falhas; spec Angular focado — 1 aprovado;
+  build Angular — concluído; `git diff --check` — exit 0.
+- Limitacoes: sem validação visual autenticada ou consulta de dados reais de clientes; N+1 foi
+  verificado pelo desenho da consulta, sem instrumentação SQL. A suíte completa e o build de CI
+  não foram executados.

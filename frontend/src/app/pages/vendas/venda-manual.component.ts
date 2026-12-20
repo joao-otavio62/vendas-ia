@@ -103,7 +103,9 @@ export class VendaManualComponent {
   protected readonly carregandoProdutos = signal(false);
   protected readonly sugestoes = signal<ClienteResumo[]>([]);
   protected readonly indiceSugestao = signal(0);
-  protected readonly clienteSelecionado = signal<ClienteResumo | null>(null);
+  protected readonly clienteSelecionado = signal<
+    Pick<ClienteResumo, 'id' | 'nomeOuRazaoSocial' | 'documentoMascarado'> | null
+  >(null);
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly sucesso = signal<string | null>(null);
@@ -124,7 +126,12 @@ export class VendaManualComponent {
     const clienteId = inject(ActivatedRoute).snapshot.queryParamMap.get('cliente');
     if (clienteId) {
       this.api.cliente(clienteId).subscribe((c) =>
-        this.clienteSelecionado.set({ id: c.id, nomeOuRazaoSocial: c.nomeOuRazaoSocial, tipoPessoa: c.tipoPessoa, documentoMascarado: null, telefone: c.telefone, criadoEm: c.criadoEm }));
+        this.clienteSelecionado.set({
+          id: c.id,
+          nomeOuRazaoSocial: c.nomeOuRazaoSocial,
+          documentoMascarado: null,
+        }),
+      );
     }
 
     // Tipo → Produto: bloqueia, limpa e recarrega a cada troca de tipo.

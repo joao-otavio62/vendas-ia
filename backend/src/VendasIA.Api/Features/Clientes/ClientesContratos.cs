@@ -19,7 +19,8 @@ public sealed record ClienteResumo(
     TipoPessoa TipoPessoa,
     string? DocumentoMascarado,
     string? Telefone,
-    DateTimeOffset CriadoEm);
+    DateTimeOffset CriadoEm,
+    IReadOnlyList<string> CategoriasCompradas);
 
 public sealed record ClienteDetalhe(
     Guid Id,

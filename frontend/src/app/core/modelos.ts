@@ -2,7 +2,11 @@
 
 export type TipoPessoa = 'PF' | 'PJ';
 export type StatusAssinatura = 'PendentePagamento' | 'Ativo' | 'Inadimplente';
-export type StatusFluxo = 'Coletando' | 'AguardandoConfirmacao' | 'Concluido' | 'Cancelado';
+export type StatusFluxo =
+  | 'Coletando'
+  | 'AguardandoConfirmacao'
+  | 'Concluido'
+  | 'Cancelado';
 
 export interface Usuario {
   id: string;
@@ -64,6 +68,7 @@ export interface ClienteResumo {
   documentoMascarado: string | null;
   telefone: string | null;
   criadoEm: string;
+  categoriasCompradas: string[];
 }
 
 export interface ClienteEntrada {

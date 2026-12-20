@@ -104,6 +104,37 @@ public sealed class SegurancaApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Lista_de_clientes_inclui_categorias_compradas_distintas_e_lista_vazia_sem_compras()
+    {
+        var http = await ClienteLogadoAsync("categorias@teste.com");
+        var clienteComCompras = await CriarClienteAsync(http, "Cliente com compras", "11999998881");
+        var clienteSemCompras = await CriarClienteAsync(http, "Cliente sem compras", "11999998882");
+
+        var categoriaA = await CriarCategoriaAsync(http, "Bebidas");
+        var categoriaB = await CriarCategoriaAsync(http, "Laticínios");
+        var produtoA = await CriarProdutoAsync(http, categoriaA, "Suco");
+        var produtoA2 = await CriarProdutoAsync(http, categoriaA, "Água");
+        var produtoB = await CriarProdutoAsync(http, categoriaB, "Leite");
+
+        await RegistrarCompraAsync(http, clienteComCompras, categoriaA, produtoA);
+        await RegistrarCompraAsync(http, clienteComCompras, categoriaA, produtoA2);
+        await RegistrarCompraAsync(http, clienteComCompras, categoriaB, produtoB);
+
+        var resposta = await http.GetAsync("/api/v1/clientes");
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        var clientes = json.RootElement.GetProperty("itens").EnumerateArray().ToList();
+        var resultadoComCompras = clientes.Single(c => c.GetProperty("id").GetString() == clienteComCompras);
+        var categorias = resultadoComCompras.GetProperty("categoriasCompradas").EnumerateArray()
+            .Select(c => c.GetString()).ToList();
+        categorias.Should().BeEquivalentTo("Bebidas", "Laticínios");
+        categorias.Should().OnlyHaveUniqueItems();
+
+        var resultadoSemCompras = clientes.Single(c => c.GetProperty("id").GetString() == clienteSemCompras);
+        resultadoSemCompras.GetProperty("categoriasCompradas").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
     public async Task Duas_mensagens_para_a_ia_em_menos_de_2500ms_retornam_429()
     {
         var c = await ClienteLogadoAsync("ia@teste.com");
@@ -136,5 +167,44 @@ public sealed class SegurancaApiTests : IAsyncLifetime
         var sessao = await login.Content.ReadFromJsonAsync<Dictionary<string, object>>();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sessao!["accessToken"].ToString());
         return cliente;
+    }
+
+    private static async Task<string> CriarClienteAsync(HttpClient http, string nome, string telefone)
+    {
+        var resposta = await http.PostAsJsonAsync("/api/v1/clientes", new
+        {
+            tipoPessoa = "PF", nomeOuRazaoSocial = nome, telefone,
+        });
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> CriarCategoriaAsync(HttpClient http, string nome)
+    {
+        var resposta = await http.PostAsJsonAsync("/api/v1/tipos-produto", new { nome });
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> CriarProdutoAsync(HttpClient http, string categoriaId, string nome)
+    {
+        var resposta = await http.PostAsJsonAsync("/api/v1/produtos", new
+        {
+            tipoProdutoId = categoriaId, nome, precoBase = 10m, quantidadeParcelas = 1,
+        });
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("id").GetString()!;
+    }
+
+    private static async Task RegistrarCompraAsync(HttpClient http, string clienteId, string categoriaId, string produtoId)
+    {
+        var resposta = await http.PostAsJsonAsync("/api/v1/vendas", new
+        {
+            clienteId, tipoProdutoId = categoriaId, produtoId, quantidade = 1,
+        });
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 }
