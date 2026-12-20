@@ -132,6 +132,7 @@ export class ClientesComponent {
   protected readonly abas = signal<Aba[]>([]);
   protected readonly abaAtiva = signal<string>('lista');
   private readonly ordemAbas = computed(() => ['lista', ...this.abas().map((a) => a.id)]);
+  private requisicaoLista = 0;
 
   constructor() {
     this.api.tipos(true).subscribe((t) => this.tipos.set(t));
@@ -145,10 +146,20 @@ export class ClientesComponent {
   }
 
   protected irPara(n: number): void {
+    const requisicao = ++this.requisicaoLista;
     this.carregando.set(true);
     this.api.clientes({ busca: this.busca(), tipoProdutoId: this.filtroTipo(), pagina: n, tamanhoPagina: 20 }).subscribe({
-      next: (p) => { this.pagina.set(p); this.erro.set(null); this.carregando.set(false); },
-      error: (e) => { this.erro.set(mensagemDeErro(e)); this.carregando.set(false); },
+      next: (p) => {
+        if (requisicao !== this.requisicaoLista) return;
+        this.pagina.set(p);
+        this.erro.set(null);
+        this.carregando.set(false);
+      },
+      error: (e) => {
+        if (requisicao !== this.requisicaoLista) return;
+        this.erro.set(mensagemDeErro(e));
+        this.carregando.set(false);
+      },
     });
   }
 
@@ -171,7 +182,14 @@ export class ClientesComponent {
 
   protected criar(c: ClienteEntrada): void {
     this.api.criarCliente(c).subscribe({
-      next: (criado) => { this.formNovo()?.concluir(); this.novo.set(false); this.irPara(1); this.abrir(criado); },
+      next: (criado) => {
+        this.formNovo()?.concluir();
+        this.novo.set(false);
+        this.busca.set(criado.nomeOuRazaoSocial);
+        this.filtroTipo.set(null);
+        this.abaAtiva.set('lista');
+        this.irPara(1);
+      },
       error: (e) => this.formNovo()?.concluir(e),
     });
   }

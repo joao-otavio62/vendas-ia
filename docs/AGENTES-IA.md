@@ -424,3 +424,28 @@ invoca-los como subagentes quando o trabalho justificar.
   sessao. Uma revisao repo-wide subsequente foi solicitada; o Security Review nao reportou achados
   adicionais nas categorias e no codigo de aplicacao revisados. Nenhuma alteracao extra de codigo
   foi indicada por esse relatorio.
+
+### 2026-12-20 — Exibicao imediata de cliente cadastrado
+
+- Objetivo: corrigir a carteira de clientes para exibir o cadastro recem-criado sem depender de
+  atualizar manualmente a pagina.
+- Diagnostico: a API persiste o cliente e a listagem faz consultas sem cache; no frontend, o sucesso
+  mantinha busca/filtro anteriores, abria imediatamente a aba de perfil e respostas antigas de
+  consultas concorrentes podiam sobrescrever a listagem atualizada.
+- Decisoes: apos criar, a tela volta para a aba Lista, pesquisa pelo nome retornado e limpa o filtro
+  de produto; respostas de consultas antigas sao ignoradas. O teste de integracao confirma que um
+  cliente aparece no GET imediatamente depois do POST.
+- Arquivos: `frontend/src/app/pages/clientes/clientes.component.ts`,
+  `frontend/src/app/pages/clientes/clientes.component.spec.ts` e
+  `backend/tests/VendasIA.Tests/Integration/SegurancaApiTests.cs`.
+- Validacoes executadas pelo Tech Lead: teste focado de listagem Angular — 1 aprovado; `npm run
+  build` — concluido; teste de integracao `Cliente_de_outro_vendedor_retorna_404` — 1 aprovado.
+  Validacao final do Agente de Testes e Qualidade solicitada.
+
+### 2026-12-20 — QA da listagem imediata de clientes
+
+- Agente de Testes e Qualidade validou o fluxo de cadastro/lista, a protecao contra respostas GET
+  antigas e o endpoint real POST/GET com PostgreSQL em Testcontainers. A assercao de integracao foi
+  ampliada para verificar que o ID retornado pelo cadastro aparece em `itens`.
+- Resultado final: spec focado Angular — 1 aprovado; build Angular — concluido; teste de
+  integracao — 1 aprovado, 0 falhas; `git diff --check` — exit 0. Sem validacao manual em navegador.

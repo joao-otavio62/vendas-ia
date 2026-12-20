@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,6 +90,11 @@ public sealed class SegurancaApiTests : IAsyncLifetime
         criado.StatusCode.Should().Be(HttpStatusCode.Created);
         var id = (await criado.Content.ReadFromJsonAsync<Dictionary<string, object>>())!["id"].ToString();
 
+        var listaA = await a.GetAsync("/api/v1/clientes");
+        using var conteudoListaA = JsonDocument.Parse(await listaA.Content.ReadAsStringAsync());
+        conteudoListaA.RootElement.GetProperty("totalItens").GetInt32().Should().Be(1);
+        conteudoListaA.RootElement.GetProperty("itens").EnumerateArray()
+            .Select(c => c.GetProperty("id").GetString()).Should().Contain(id);
         (await a.GetAsync($"/api/v1/clientes/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await b.GetAsync($"/api/v1/clientes/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await b.GetAsync($"/api/v1/clientes/{id}/resumo-financeiro")).StatusCode.Should().Be(HttpStatusCode.NotFound);
