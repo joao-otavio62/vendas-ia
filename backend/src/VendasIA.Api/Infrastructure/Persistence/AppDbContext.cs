@@ -28,6 +28,7 @@ public sealed class AppDbContext(
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Venda> Vendas => Set<Venda>();
     public DbSet<SessaoConversaIA> SessoesConversaIA => Set<SessaoConversaIA>();
+    public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
     public DbSet<LogAuditoria> LogsAuditoria => Set<LogAuditoria>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<WebhookEventoProcessado> WebhookEventos => Set<WebhookEventoProcessado>();
@@ -124,6 +125,17 @@ public sealed class AppDbContext(
             e.Property(x => x.RascunhoJson).HasColumnType("jsonb");
             e.Property(x => x.CamposFaltantesJson).HasColumnType("jsonb");
             e.HasIndex(x => new { x.VendedorId, x.Canal, x.StatusFluxo });
+            e.HasOne<Vendedor>().WithMany().HasForeignKey(x => x.VendedorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        mb.Entity<Agendamento>(e =>
+        {
+            e.ToTable("agendamentos");
+            e.Property(x => x.Titulo).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Descricao).HasMaxLength(2000);
+            e.Property(x => x.TipoAcao).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.HasIndex(x => new { x.VendedorId, x.Quando, x.Status });
             e.HasOne<Vendedor>().WithMany().HasForeignKey(x => x.VendedorId).OnDelete(DeleteBehavior.Cascade);
         });
 

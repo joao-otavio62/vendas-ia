@@ -42,6 +42,22 @@ public enum AcaoAuditoria
     Removido = 2,
 }
 
+public enum TipoAcaoAgendamento
+{
+    Lembrete = 0,
+    Ligar = 1,
+    Visitar = 2,
+    EnviarProposta = 3,
+    Outro = 4,
+}
+
+public enum StatusAgendamento
+{
+    Agendado = 0,
+    Concluido = 1,
+    Cancelado = 2,
+}
+
 /// <summary>Papéis de autorização. Strings porque viajam como claim "role" no JWT.</summary>
 public static class Roles
 {

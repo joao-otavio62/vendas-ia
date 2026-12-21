@@ -218,6 +218,41 @@ invoca-los como subagentes quando o trabalho justificar.
   autenticada ao endpoint com a sessao do usuario; portanto, ainda nao se pode afirmar se a resposta
   veio da mesma instancia/rota local nem validar o estado daquela sessao. Nenhum dado pessoal do
   exemplo foi registrado.
+
+### 2026-12-21 — Assistente com IA e agendamentos locais
+
+- Objetivo: ampliar a area de cadastro de IA para um Assistente com IA no painel, consultas
+  resumidas de clientes/vendas, sugestoes operacionais e agendamentos persistidos para lembrete no
+  WhatsApp do vendedor.
+- WhatsApp no assistente foi limitado ao plano `profissional`; a interface principal foi mantida no
+  painel web. As credenciais da WhatsApp Cloud API ainda nao foram configuradas, entao o lembrete
+  fica preparado mas nao sera enviado enquanto a integracao estiver desabilitada.
+- Arquivos principais: `backend/src/VendasIA.Api/Domain/Entidades.cs`,
+  `backend/src/VendasIA.Api/Domain/Enums.cs`,
+  `backend/src/VendasIA.Api/Infrastructure/Persistence/AppDbContext.cs`,
+  `backend/src/VendasIA.Api/Features/Agendamentos/AgendamentosController.cs`,
+  `backend/src/VendasIA.Api/Features/Agendamentos/NotificadorAgendamentos.cs`,
+  `backend/src/VendasIA.Api/Features/Ia/AssistenteController.cs`,
+  `backend/src/VendasIA.Api/Features/Ia/ProcessadorWhatsApp.cs`,
+  `frontend/src/app/pages/ia/ia-chat.component.ts`,
+  `frontend/src/app/core/api.service.ts` e `frontend/src/app/core/modelos.ts`.
+- Validacao: build Docker da API concluido e containers reiniciados; API `/health/ready` e frontend
+  em `localhost:4200` responderam HTTP 200. O frontend foi compilado pelo servidor Angular no
+  contêiner. A compilacao local fora do Docker nao foi conclusiva porque os targeting packs do
+  .NET 8 nao estavam instalados no SDK local do ambiente.
+- Pendencias: configurar WhatsApp Cloud API, templates e verificacao da Meta quando aplicavel;
+  adicionar interface de lista/conclusao/cancelamento dos agendamentos e ampliar alteracoes
+  solicitadas pelo usuario sobre clientes com confirmacoes e comandos estruturados.
+
+### 2026-12-21 — Correcao de horarios do assistente
+
+- Corrigido o agendamento conversacional para interpretar a hora no fuso configurado
+  `America/Sao_Paulo`, em vez de comparar um horario local construído com offset UTC.
+- Horarios persistidos sao convertidos para UTC, exigencia do PostgreSQL `timestamptz`, e a
+  resposta volta ao fuso local. O titulo remove marcadores naturais como “as 9:45” e “de hoje”.
+- Validacao com payload sintetico `agende ligar para joao as 9:45 de hoje`: API respondeu
+  `Agendamento criado para 21/12/2026 às 09:45: ligar para joao.` com ID persistido.
+- Arquivos: `backend/src/VendasIA.Api/Features/Ia/AssistenteController.cs` e este historico.
 - Arquivos alterados nesta investigacao: `backend/tests/VendasIA.Tests/Unit/RegrasPurasTests.cs` e
   este historico. A implementacao heuristica ja existente foi analisada, sem nova mudanca de produto
   neste diagnostico.

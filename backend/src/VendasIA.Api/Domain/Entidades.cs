@@ -123,6 +123,20 @@ public sealed class SessaoConversaIA : ITenantOwned
     public uint Versao { get; set; }
 }
 
+public sealed class Agendamento : ITenantOwned, IAuditavel
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid VendedorId { get; set; }
+    public Guid? ClienteId { get; set; }
+    public required string Titulo { get; set; }
+    public string? Descricao { get; set; }
+    public TipoAcaoAgendamento TipoAcao { get; set; } = TipoAcaoAgendamento.Lembrete;
+    public DateTimeOffset Quando { get; set; }
+    public StatusAgendamento Status { get; set; } = StatusAgendamento.Agendado;
+    public DateTimeOffset? NotificadoEm { get; set; }
+    public DateTimeOffset CriadoEm { get; set; }
+}
+
 public sealed class LogAuditoria : ITenantOwned
 {
     public long Id { get; set; }

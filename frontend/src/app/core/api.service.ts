@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   ClienteDetalhe, ClienteEntrada, ClienteResumo, Compra, Pagina, Plano, Problema, Produto,
-  ProdutoAtualizacao, ProdutoEntrada, RespostaConversa, ResumoFinanceiro, TipoProduto, Usuario,
+  ProdutoAtualizacao, ProdutoEntrada, RespostaAssistente, RespostaConversa, ResumoFinanceiro, TipoProduto, Usuario,
 } from './modelos';
 
 /** Cliente tipado da API. Um método por endpoint; nenhuma regra de negócio aqui. */
@@ -77,6 +77,9 @@ export class ApiService {
   }
   acaoSessao(id: string, acao: 'confirmar' | 'editar' | 'cancelar') {
     return this.http.post<RespostaConversa>(`${this.base}/ia/sessoes/${id}/${acao}`, {});
+  }
+  enviarMensagemAssistente(texto: string) {
+    return this.http.post<RespostaAssistente>(`${this.base}/ia/assistente`, { texto });
   }
 
   // Conta / Admin

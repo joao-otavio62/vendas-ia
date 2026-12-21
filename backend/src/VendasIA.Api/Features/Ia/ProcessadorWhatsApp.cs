@@ -70,6 +70,12 @@ public sealed class ProcessadorWhatsApp(FilaWhatsApp fila, IServiceScopeFactory 
             return;
         }
 
+        if (!string.Equals(vendedor.PlanoCodigo, "profissional", StringComparison.OrdinalIgnoreCase))
+        {
+            await whatsapp.EnviarTextoAsync(m.De, "O assistente pelo WhatsApp está disponível apenas no plano Profissional.", ct);
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(m.Texto))
         {
             await whatsapp.EnviarTextoAsync(m.De, "Por enquanto entendo apenas mensagens de texto. Pode digitar os dados do cliente e da venda?", ct);

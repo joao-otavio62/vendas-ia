@@ -20,8 +20,12 @@ const COOLDOWN_MS = 2500;
   template: `
     <div class="mx-auto flex h-[calc(100dvh-10.5rem)] min-h-64 max-w-3xl flex-col md:h-[calc(100dvh-4rem)]">
       <div>
-        <h1 class="text-3xl font-extrabold">Cadastro com IA</h1>
-        <p class="mt-1 text-suave">Escreva como você falaria. Ex.: <em>“vendi 2 itens para Cliente Exemplo”</em>. Nada é salvo sem sua confirmação.</p>
+        <h1 class="text-3xl font-extrabold">Assistente com IA</h1>
+        <p class="mt-1 text-suave">Tire dúvidas sobre clientes, peça sugestões e crie ações futuras.</p>
+        <div class="mt-3 flex gap-2" role="tablist" aria-label="Modo do assistente">
+          <button type="button" role="tab" [attr.aria-selected]="modo() === 'assistente'" class="btn-secundario" (click)="modo.set('assistente')">Assistente</button>
+          <button type="button" role="tab" [attr.aria-selected]="modo() === 'cadastro'" class="btn-secundario" (click)="modo.set('cadastro')">Cadastrar venda</button>
+        </div>
       </div>
 
       <div #rolagem class="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border border-borda bg-superficie-2 p-3 sm:p-4" role="log" aria-live="polite" aria-label="Conversa com a IA">
@@ -74,7 +78,7 @@ const COOLDOWN_MS = 2500;
       <form class="mt-3 flex shrink-0 items-end gap-2" (ngSubmit)="enviar()">
         <label for="msg" class="sr-only">Mensagem</label>
         <textarea id="msg" name="msg" rows="2" maxlength="2000" class="campo flex-1 resize-none" [(ngModel)]="rascunho"
-          placeholder="Digite os dados do cliente e da venda…" (keydown.enter)="enterEnviar($event)"
+          [placeholder]="modo() === 'assistente' ? 'Pergunte ou peça um agendamento…' : 'Digite os dados do cliente e da venda…'" (keydown.enter)="enterEnviar($event)"
           aria-describedby="dica-envio"></textarea>
         <button class="btn-primario" [disabled]="!rascunho.trim() || ocupado() || esperaMs() > 0">
           {{ esperaMs() > 0 ? 'Aguarde…' : 'Enviar' }}
@@ -97,6 +101,7 @@ export class IaChatComponent {
   protected readonly ocupado = signal(false);
   protected readonly esperaMs = signal(0);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly modo = signal<'assistente' | 'cadastro'>('assistente');
   protected rascunho = '';
   private retomadaPodeSerAplicada = true;
 
@@ -123,6 +128,20 @@ export class IaChatComponent {
   protected enviar(): void {
     const texto = this.rascunho.trim();
     if (!texto || this.ocupado() || this.esperaMs() > 0) return;
+    if (this.modo() === 'assistente') {
+      this.aviso.set(null);
+      this.ocupado.set(true);
+      this.adicionar({ autor: 'eu', texto });
+      this.api.enviarMensagemAssistente(texto).subscribe({
+        next: (r) => {
+          this.rascunho = '';
+          this.adicionar({ autor: 'ia', texto: r.mensagem });
+          this.ocupado.set(false);
+        },
+        error: (e) => { this.aviso.set(mensagemDeErro(e)); this.ocupado.set(false); },
+      });
+      return;
+    }
     this.retomadaPodeSerAplicada = false;
     this.aviso.set(null);
     this.ocupado.set(true);

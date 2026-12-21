@@ -138,6 +138,11 @@ export interface RespostaConversa {
   vendaId: string | null;
 }
 
+export interface RespostaAssistente {
+  mensagem: string;
+  agendamentoId: string | null;
+}
+
 /** RFC 7807 devolvido pela API. */
 export interface Problema {
   status?: number;

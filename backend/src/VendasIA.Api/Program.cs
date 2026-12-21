@@ -101,6 +101,7 @@ builder.Services.AddHttpClient<IClienteWhatsApp, ClienteWhatsAppCloud>((sp, c) =
     c.Timeout = TimeSpan.FromSeconds(10);
 });
 builder.Services.AddHostedService<ProcessadorWhatsApp>();
+builder.Services.AddHostedService<VendasIA.Api.Features.Agendamentos.NotificadorAgendamentos>();
 
 // ---------- Autenticação e autorização (secure by default) ----------
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
