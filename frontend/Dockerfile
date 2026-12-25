@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # TODO(supply-chain): fixar imagens por digest (@sha256:...) após o primeiro pull verificado.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
